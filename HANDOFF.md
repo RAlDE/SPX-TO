@@ -1,3 +1,7 @@
+# 0.1.3 · 08/12/2026
+Teste local simulado aprovado para abertura, arraste, ocultação, reabertura e cópia de 129 BRs em duas TOs. Falta validar no SPX.
+Após relato de painel ausente, restaurados abrir.js e permissões da 0.1.0. Mantidos tema preto, faixa laranja e arraste. A causa exata no navegador do operador segue sem confirmação. Instalar a pasta local seguindo o README. O histórico do carregador abaixo foi substituído.
+
 # Carregador 1.0.0 e painel 0.1.2 · 08/12/2026
 Migração única das instalações locais 0.1.0 e 0.1.1. Seguir o README. Nas próximas alterações de painel, publicar painel.js na main com versão nova no marcador e no cabeçalho. Manter o carregador estável. Validar no Chrome do operador a permissão, abertura e atualização após F5.
 

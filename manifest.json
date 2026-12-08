@@ -1,25 +1,10 @@
 {
   "manifest_version": 3,
-  "name": "BR/TOs – SPX Loader",
-  "version": "1.0.0",
-  "minimum_chrome_version": "138",
-  "description": "Abre o painel BR/TOs e consulta atualizações no GitHub ao clicar em TO.",
-  "permissions": [
-    "userScripts",
-    "storage"
-  ],
-  "host_permissions": [
-    "https://api.github.com/*",
-    "https://spx.shopee.com.br/*"
-  ],
-  "background": {
-    "service_worker": "abrir.js"
-  },
-  "icons": {
-    "128": "to.png"
-  },
-  "action": {
-    "default_title": "BR/TOs · Abrir e conferir atualização",
-    "default_icon": "to.png"
-  }
+  "name": "BR/TOs – SPX",
+  "version": "0.1.3",
+  "description": "Pesquisa TOs em lote e confere os BRs por ordem de transporte.",
+  "permissions": ["activeTab", "scripting"],
+  "background": {"service_worker": "abrir.js"},
+  "icons": {"128":"to.png"},
+  "action": {"default_title": "BR/TOs · Abrir no SPX", "default_icon":"to.png"}
 }
