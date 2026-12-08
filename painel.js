@@ -1,3 +1,4 @@
+// SPX-TO-MODULE:0.1.2
 (() => {
   if (location.origin !== 'https://spx.shopee.com.br') return;
   const existing = document.getElementById('spx-br-to-panel');
@@ -44,7 +45,7 @@
       output{padding:0 16px 10px;overflow-wrap:anywhere}
     </style>
     <section aria-label="BRs por TO">
-      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.1</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
+      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.2</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
       <label for="input">Números das TOs</label>
       <textarea id="input" rows="3" placeholder="Cole uma ou mais TOs"></textarea>
       <nav><button id="search">Pesquisar</button><button id="all" disabled>Copiar todos os BRs</button></nav>
