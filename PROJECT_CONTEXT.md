@@ -1,3 +1,17 @@
+## 23/12/2026 — evidência real da API de roteirização (Response página 2)
+
+**Fonte:** captura Network/Response e arquivo JSON do usuário `Texto colado(7).txt` (23/12/2026), da página SPX `#/lmRouteCollectionPool`. A requisição selecionada foi identificada no Network somente pelo rótulo `v2`; **Request URL, método e Payload ainda não foram mostrados**, logo **endpoint não confirmado**. Não inferir rota, parâmetros nem método.
+
+**Estrutura factual da resposta:** `{"retcode":0,"message":"Success","data":{"list":[...],"total":49042,"not_found_shipment_id_list":null}}`. Cada item da lista tem `shipment_id` (BR), `lh_id` (LT), `TO_id` (TO), `tracking_status` (status numérico), `destination_station_id` (estação), além de campos auxiliares. No print o status de BRs nessa página aparece como `SOC_LHTransporting`, compatível com `tracking_status:15` na amostra; **mapeamento de outros códigos não foi fornecido**.
+
+**Conferência local do JSON enviado:** `data.total=49.042` (total de BRs do conjunto, **não total da LT**), `data.list.length=50`, `50` BRs únicos, `1` LT única **`LT0QCN02Q3CL1`** em todos os 50 itens, `17` `TO_id` distintos, e `tracking_status=15` em todos os 50 itens. Tamanho de página efetivo observado: 50, equivalente a `ceil(49042/50)=981` páginas se a paginação efetivamente usar 50 itens por página; o print mostra página 2 de 981. **Não confundir os 50 registros desse recorte com a quantidade global da LT**; a LT pode aparecer em outras páginas.
+
+**Algoritmo planejado:** consultar todas as páginas do filtro e estação aplicáveis (ou exportação oficial se o SPX a disponibilizar); agrupar por `lh_id` normalizada; dentro de cada LT manter `Map<shipment_id, {tracking_status,TO_id}>`, sem duplicar BR em páginas diferentes. Registrar todas as divergências de dados para o mesmo BR (ex.: status distintos) em vez de inventar último status sem timestamp. LT vazia, traço ou nula não entra como LT válida. Exibir `LT | BRs únicos | Distribuição de status` e TOs opcionais. Preservar consulta antiga `TO -> BR` e UX existente.
+
+**Integridade e volume:** com 49.042 BRs, execução pode exigir muitas páginas; consultar exportação oficial ou filtros/paginação confirmados e manter controle de progresso, interrupção, limites e estado `incompleto` quando qualquer página faltar. Não alegar total completo com apenas 50 itens. Nunca copiar/persistir dados pessoais da resposta em repositório.
+
+**Próxima evidência necessária:** no DevTools selecionar a requisição `v2` que mostra essa resposta, enviar somente captura de `Headers → General` (**Request URL + Request Method**) e `Payload` (**parâmetros de página/contagem e filtros**), omitindo Cookies, Request Headers, tokens, credenciais. Depois identificar se `Exportar` produz fonte mais eficiente; só então conectar novo módulo ao endpoint. **Nenhum código da extensão alterado nesta etapa.**
+
 ## PESQUISA — nova aba LTs da roteirização
 
 **Data da solicitação:** 23/12/2026. **Origem:** vídeo `20261223-2137-29.1689100.mp4` enviado pelo operador; navegação real no SPX `https://spx.shopee.com.br/#/lmRouteCollectionPool` em **Roteirizar → Pedidos para roteirizar**. **Status:** proposta/análise de viabilidade; não implementado.
