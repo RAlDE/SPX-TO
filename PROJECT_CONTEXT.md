@@ -1,3 +1,16 @@
+## 23/12/2026 — endpoint e método confirmados na requisição v2
+
+**Nova evidência:** print da aba `Network → Headers → General` da requisição `v2` ligada à listagem `#/lmRouteCollectionPool`.
+
+- **Request URL:** `https://spx.shopee.com.br/spx_delivery/admin/delivery/route/collection_pool/list/v2`
+- **Request Method:** `POST`.
+- **Status Code:** `200 OK`.
+- **Resposta vinculada à consulta anterior:** `retcode:0`, `data.total:49042`, `data.list` com 50 BRs na página 2, campos `shipment_id`, `lh_id`, `TO_id`, `tracking_status`, `destination_station_id`.
+- **Ainda não observado:** corpo **Payload/Request Payload**, seus campos de paginação, tamanho de página, estação e filtros. Não presumir `page`, `pageno`, `count`, autenticação ou valores de outros parâmetros.
+- Esse POST é **consulta de listagem**, não ação de alteração de pedidos, conforme o fluxo visto no SPX. Mesmo assim, antes de automatizar, reproduzir apenas a requisição de leitura exata com os filtros reais e validar limites/volume. Dar preferência ao fluxo oficial de exportação se compatível.
+- Os headers exibidos na captura incluem campos de sessão e autenticação: **não registrar/copiar valores** de `Pg-I`, cookies ou tokens. Apenas URL e método foram guardados.
+- **Próxima ação:** operador abrir a mesma requisição em `Network → Payload` e enviar só os parâmetros de busca/paginação (ocultando credenciais, dados pessoais e identificadores sensíveis). Confirmar comportamento por página. O código `painel.js` e `manifest.json` versão **0.1.3** permanecem **intocados**.
+
 ## 23/12/2026 — evidência real da API de roteirização (Response página 2)
 
 **Fonte:** captura Network/Response e arquivo JSON do usuário `Texto colado(7).txt` (23/12/2026), da página SPX `#/lmRouteCollectionPool`. A requisição selecionada foi identificada no Network somente pelo rótulo `v2`; **Request URL, método e Payload ainda não foram mostrados**, logo **endpoint não confirmado**. Não inferir rota, parâmetros nem método.
