@@ -30,3 +30,8 @@ Print da requisição `v2` em `Network > Headers > General`: **POST** `/spx_deli
 ## 23/12/2026 — implementada aba LTs (painel v0.1.4, testes locais)
 
 Payload de `POST /spx_delivery/admin/delivery/route/collection_pool/list/v2` confirmado em print: `pageno:2`, `count:50`, min/max dimensões=-1. Adicionada aba `LTs da roteirização` ao painel sem trocar `TOs → BRs`. Pesquisa pagina em duas filas com limites, pausa, parada, checagem de total e incompletude; agrupa LT uma vez por BR distinto, distribui códigos de status (15 = SOC_LHTransporting confirmado), preserva TOs e lista amostral de BRs/cópia; filtros sem LT ignorados. **Testes locais e parse JS concluídos, validação SPX real pendente**; atenção a volume 981 páginas. Extensão 0.1.4 local, sem atualização automática; repo da TO isolado. Detalhes no PROJECT_CONTEXT.md.
+
+
+## 23/12/2026 — validação adicional de payload v0.1.4
+
+Após publicar v0.1.4, a rotina `fetchLTPage` foi executada com respostas de API simuladas. **10/10 verificações passaram:** POST no endpoint confirmado; `pageno=2` e `count=50`; 10 filtros de dimensão em `-1`; `credentials:'same-origin'`; URL limitada ao endpoint de listagem; decodificação de `total=49042` e página 50; ausência de tokens/cookies manuais nos cabeçalhos; exceção em HTTP 429; exceção para JSON com `list` inválida. Agrupamento de LT: **13/13 testes locais passaram**. A implementação TO antiga foi verificada estática e mantida. **Teste real no SPX ainda pendente**; não presumir que a API aceitará todas as solicitações a partir de script da extensão ou que volumes grandes serão autorizados. Endpoint requer POST para leitura; respeitar limites. A versão continua v0.1.4.
