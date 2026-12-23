@@ -15,3 +15,8 @@ Ler PROJECT_CONTEXT.md. Teste local em Node com interface e rede simuladas, usan
 ## 23/12/2026 — pesquisa nova função LT da roteirização (SEM CÓDIGO)
 
 Vídeo de ~69s mostra página `#/lmRouteCollectionPool` com colunas `SPX TN` (BR), `LH ID` (LT), `PARA ID` (TO) e `Status` (do BR), repetição de uma LT em muitas linhas e várias páginas; trecho mostra 49.051 BRs / 2.044 páginas de 24. Operador quer adicionar aba na própria extensão TO: **uma LT única, quantidade de BRs únicos e distribuição dos status**, lista expansível/cópia; preservar extração por TO existente. **Endpoint list/export ainda não confirmado**. Não varrer 2.044 páginas cegamente nem inventar totais; priorizar endpoint/exportação autorizados e sinalização de parcial. Detalhes e plano em `PROJECT_CONTEXT.md`. Manifest/painel permanecem v0.1.3, intocados.
+
+
+## 23/12/2026 — estrutura real do JSON da listagem (página 2)
+
+Captura da aba Network/Response e JSON `Texto colado(7).txt` fornecidos. `retcode=0`, `data.total=49042`, `data.list.length=50`. Nos 50 registros: 50 `shipment_id` diferentes, **a mesma LT `LT0QCN02Q3CL1`**, 17 TOs diferentes e `tracking_status=15` (rótulo `SOC_LHTransporting` visível na página). Campos relevantes: `shipment_id`, `lh_id`, `TO_id`, `tracking_status`, `destination_station_id`. O total 49.042 é dos BRs do conjunto, não da LT. Paginando com 50, são ~981 páginas. **A URL, método e Payload da requisição selecionada `v2` ainda não foram fornecidos.** Pedir SOMENTE screenshot de General (Request URL/Method) e Payload sanitizado, sem Request Headers, Cookies, tokens. Planejar consulta e agrupamento confiável LT→BR único→status. Código/versão 0.1.3 preservados. Detalhes em PROJECT_CONTEXT.md.
