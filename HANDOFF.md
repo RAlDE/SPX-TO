@@ -25,3 +25,8 @@ Captura da aba Network/Response e JSON `Texto colado(7).txt` fornecidos. `retcod
 ## 23/12/2026 — URL e método da listagem de LTs confirmados
 
 Print da requisição `v2` em `Network > Headers > General`: **POST** `/spx_delivery/admin/delivery/route/collection_pool/list/v2`, HTTP **200**. A resposta já fornecida tem `data.total=49042`, página com 50 registros e campos BR/LT/TO/status. **Payload ainda pendente** para determinar paginação/filtros. Não armazenar cookies, `Pg-I`, tokens ou Request Headers. O endpoint existente de consulta TO é separado e permanece intocado; manifest/painel **0.1.3**. Ver PROJECT_CONTEXT.md.
+
+
+## 23/12/2026 — implementada aba LTs (painel v0.1.4, testes locais)
+
+Payload de `POST /spx_delivery/admin/delivery/route/collection_pool/list/v2` confirmado em print: `pageno:2`, `count:50`, min/max dimensões=-1. Adicionada aba `LTs da roteirização` ao painel sem trocar `TOs → BRs`. Pesquisa pagina em duas filas com limites, pausa, parada, checagem de total e incompletude; agrupa LT uma vez por BR distinto, distribui códigos de status (15 = SOC_LHTransporting confirmado), preserva TOs e lista amostral de BRs/cópia; filtros sem LT ignorados. **Testes locais e parse JS concluídos, validação SPX real pendente**; atenção a volume 981 páginas. Extensão 0.1.4 local, sem atualização automática; repo da TO isolado. Detalhes no PROJECT_CONTEXT.md.

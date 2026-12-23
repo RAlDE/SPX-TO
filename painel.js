@@ -1,4 +1,4 @@
-// SPX-TO-MODULE:0.1.3
+// SPX-TO-MODULE:0.1.4
 (() => {
   if (location.origin !== 'https://spx.shopee.com.br') return;
   const existing = document.getElementById('spx-br-to-panel');
@@ -43,14 +43,39 @@
       details button{margin:0 16px 12px}
       footer:empty,output:empty{display:none}
       output{padding:0 16px 10px;overflow-wrap:anywhere}
+      #mode-tabs{background:#171717;padding:9px 14px;gap:8px}
+      #mode-tabs button{flex:1}
+      #mode-tabs button[aria-pressed="true"]{background:#ff6a00;color:#19110a;border-color:#fb923c}
+      #lt-mode{display:none;flex-direction:column;overflow:hidden;min-height:0}
+      #lt-mode.active{display:flex}
+      #lt-mode .hint{padding:8px 16px;color:#d7d7d7;font-size:12px}
+      #lt-mode nav{padding:7px 14px;gap:7px}
+      #lt-search{background:#ff6a00;color:#19110a;border-color:#ff842e}
+      #lt-filter{margin:3px 14px 8px;padding:9px;background:#080808;color:#fff;border:1px solid #454545;border-radius:8px}
+      #lt-feedback{padding:4px 14px 8px;color:#e8c9b4;font-size:12px}
+      #lt-results{overflow:auto;min-height:50px;max-height:52vh}
+      #lt-results details{margin:8px 14px;overflow-wrap:anywhere}
+      #lt-results details span{margin:3px 0 0;color:#d1d5db;font-size:12px}
+      #lt-results pre{white-space:pre-wrap;max-height:210px;overflow:auto;font-size:12px}
+      #lt-results .lt-copy-one{margin:6px 16px 10px}
+      #lt-progress{padding:7px 14px;color:#ffbf91;font-size:12px;display:block}
     </style>
     <section aria-label="BRs por TO">
-      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.3</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
+      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.4</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
+      <nav id="mode-tabs" aria-label="Consultas disponíveis"><button id="tab-to" aria-pressed="true">TOs → BRs</button><button id="tab-lt" aria-pressed="false">LTs da roteirização</button></nav>
       <label for="input">Números das TOs</label>
       <textarea id="input" rows="3" placeholder="Cole uma ou mais TOs"></textarea>
       <nav><button id="search">Pesquisar</button><button id="all" disabled>Copiar todos os BRs</button></nav>
       <output role="status"></output>
       <footer></footer><main></main>
+      <div id="lt-mode" aria-label="LTs da roteirização">
+        <div class="hint">Consulta a roteirização da estação selecionada no SPX. Agrupa cada LT uma vez e conta BRs distintos. Uma pesquisa completa pode exigir muitas páginas.</div>
+        <nav><button id="lt-search">Pesquisar LTs</button><button id="lt-stop" disabled>Parar</button><button id="lt-copy" disabled>Copiar resumo</button></nav>
+        <input id="lt-filter" type="search" placeholder="Filtrar código de LT nos resultados" aria-label="Filtrar LT" />
+        <output id="lt-feedback" role="status"></output>
+        <footer id="lt-progress"></footer>
+        <div id="lt-results"></div>
+      </div>
     </section>`;
   document.body.append(host);
   const find = selector => root.querySelector(selector);
@@ -164,6 +189,245 @@
     group.button.disabled = !ids.size;
     if (!group.complete) group.button.textContent = 'Copiar BRs parciais';
   }
+
+
+  // === Roteirização LT — independente da consulta existente TO -> BR ===
+  // O SPX confirmou POST /spx_delivery/admin/delivery/route/collection_pool/list/v2
+  // com pageno e count=50. Não modificar pedidos nem cabeçalhos de sessão.
+  const LT_ENDPOINT='/spx_delivery/admin/delivery/route/collection_pool/list/v2';
+  const LT_PAGE_SIZE=50;
+  const LT_MAX_PAGES=2500; // limite preventivo: nunca afirmar completude além dele
+  const LT_DEFAULT_FILTERS={
+    min_length:-1,max_length:-1,min_width:-1,max_width:-1,
+    min_height:-1,max_height:-1,min_weight:-1,max_weight:-1,
+    min_any_dimension:-1,max_any_dimension:-1
+  };
+  const ltUI={
+    tabTO:find('#tab-to'),tabLT:find('#tab-lt'),mode:find('#lt-mode'),
+    search:find('#lt-search'),stop:find('#lt-stop'),copy:find('#lt-copy'),
+    filter:find('#lt-filter'),feedback:find('#lt-feedback'),
+    progress:find('#lt-progress'),results:find('#lt-results')
+  };
+  const toContent=[...find('section').children].filter(child =>
+    child!==find('header') && child!==find('#mode-tabs') && child!==ltUI.mode);
+  function setMode(mode) {
+    const lt=mode==='lt';
+    toContent.forEach(element => { element.style.display=lt?'none':''; });
+    ltUI.mode.classList.toggle('active',lt);
+    ltUI.tabTO.setAttribute('aria-pressed',String(!lt));
+    ltUI.tabLT.setAttribute('aria-pressed',String(lt));
+  }
+  ltUI.tabTO.onclick=()=>setMode('to');
+  ltUI.tabLT.onclick=()=>setMode('lt');
+
+  function createLTData() {
+    return {groups:new Map(),pagesDone:0,pagesExpected:0,total:null,
+      processed:0,duplicates:0,conflicts:0,withoutLT:0,invalidBR:0,
+      complete:false,error:'',running:false,controller:null};
+  }
+  let ltData=createLTData();
+  const codeLT=value=>String(value??'').trim().toUpperCase();
+  const codeBR=value=>String(value??'').trim().toUpperCase();
+  const ltStatusName=code=>String(code)==='15'
+    ? 'SOC_LHTransporting (15)' : 'Código '+String(code);
+  function addLTOrders(target,records) {
+    for(const record of records) {
+      const code=codeLT(record?.lh_id);
+      const br=codeBR(record?.shipment_id);
+      if(!/^LT[A-Z0-9]+$/.test(code)) {target.withoutLT++;continue;}
+      if(!/^BR[A-Z0-9]+$/.test(br)) {target.invalidBR++;continue;}
+      let group=target.groups.get(code);
+      if(!group){group={code,orders:new Map(),tos:new Set()};target.groups.set(code,group);}
+      const status=record?.tracking_status==null?'Desconhecido':String(record.tracking_status);
+      const to=String(record?.TO_id??'').trim().toUpperCase();
+      if(to.startsWith('TO'))group.tos.add(to);
+      const current=group.orders.get(br);
+      if(current){
+        target.duplicates++;
+        if(!current.statuses.has(status)){target.conflicts++;current.statuses.add(status);}
+      } else {
+        group.orders.set(br,{statuses:new Set([status]),to});
+      }
+    }
+  }
+  function summarizeLT(group) {
+    const statusCounts=new Map();
+    for(const row of group.orders.values()){
+      const code=row.statuses.size===1?[...row.statuses][0]:'Conflito';
+      statusCounts.set(code,(statusCounts.get(code)||0)+1);
+    }
+    return [...statusCounts.entries()]
+      .sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0])))
+      .map(([code,n])=>(code==='Conflito'?'Status divergente':ltStatusName(code))+': '+n)
+      .join(' | ');
+  }
+  function orderedLTGroups(){
+    return [...ltData.groups.values()].sort((a,b)=>
+      b.orders.size-a.orders.size || a.code.localeCompare(b.code));
+  }
+  function updateLTProgress(){
+    const pages=ltData.pagesExpected||'?';
+    const total=ltData.total??'?';
+    ltUI.progress.textContent=ltData.pagesDone+'/'+pages+' páginas · '+
+      ltData.processed+'/'+total+' registros · '+ltData.groups.size+
+      ' LTs · '+ltData.duplicates+' BR(s) repetidos · '+ltData.withoutLT+' sem LT';
+  }
+  function renderLTResults(){
+    const query=codeLT(ltUI.filter.value);
+    const fragment=document.createDocumentFragment();
+    let displayed=0;
+    for(const group of orderedLTGroups()){
+      if(query&&!group.code.includes(query))continue;
+      displayed++;
+      const details=document.createElement('details');
+      const summary=document.createElement('summary');
+      const title=document.createElement('b');
+      title.textContent=group.code+' · '+group.orders.size+' BRs · '+group.tos.size+' TOs';
+      const status=document.createElement('span');
+      status.textContent=summarizeLT(group);
+      summary.append(title,status);
+      details.append(summary);
+      details.addEventListener('toggle',()=>{
+        if(!details.open||details.querySelector('pre'))return;
+        const copy=document.createElement('button');
+        copy.className='lt-copy-one';
+        copy.textContent='Copiar BRs desta LT';
+        copy.onclick=async()=>{
+          try {
+            await navigator.clipboard.writeText([...group.orders.keys()].join('\n'));
+            ltUI.feedback.textContent=group.code+': '+group.orders.size+' BRs copiados.';
+          }catch{ltUI.feedback.textContent='Cópia bloqueada pelo navegador.';}
+        };
+        const pre=document.createElement('pre');
+        const sample=[...group.orders.entries()].slice(0,150);
+        pre.textContent=sample.map(([br,row])=>br+' · '+
+          [...row.statuses].map(ltStatusName).join(' / ')).join('\n')+
+          (group.orders.size>150?'\n... primeiros 150 de '+group.orders.size+
+            '; use o botão para copiar todos.':'');
+        details.append(copy,pre);
+      });
+      fragment.append(details);
+    }
+    ltUI.results.replaceChildren(fragment);
+    if(!displayed)ltUI.results.textContent='Nenhuma LT encontrada nesse filtro.';
+    ltUI.copy.disabled=ltData.groups.size===0;
+    ltUI.copy.textContent=ltData.complete?'Copiar resumo':'Copiar parcial';
+  }
+  ltUI.filter.oninput=renderLTResults;
+  ltUI.copy.onclick=async()=>{
+    const rows=orderedLTGroups().map(group=>[
+      group.code,group.orders.size,summarizeLT(group)].join('\t'));
+    if(!rows.length)return;
+    try{
+      await navigator.clipboard.writeText(rows.join('\n'));
+      ltUI.feedback.textContent=rows.length+
+        ' LTs copiadas (LT, BRs únicos, status por quantidade).'+
+        (ltData.complete?'':' ATENÇÃO: resultado parcial.');
+    }catch{ltUI.feedback.textContent='Cópia bloqueada pelo navegador.';}
+  };
+  ltUI.stop.onclick=()=>{
+    if(!ltData.running||!ltData.controller)return;
+    ltData.error='Interrompido pelo operador';
+    ltData.controller.abort();
+    ltUI.feedback.textContent='Parando a pesquisa. Os dados encontrados serão parciais.';
+  };
+  async function fetchLTPage(page,signal) {
+    const payload={pageno:page,count:LT_PAGE_SIZE,...LT_DEFAULT_FILTERS};
+    const timeout=setTimeout(()=>{
+      if(!signal.aborted)ltData.controller?.abort();
+    },30000);
+    try {
+      const response=await fetch(LT_ENDPOINT,{
+        method:'POST',
+        credentials:'same-origin',
+        cache:'no-store',
+        headers:{'Content-Type':'application/json;charset=UTF-8','App':'FMS Portal'},
+        body:JSON.stringify(payload),
+        signal
+      });
+      if(!response.ok)throw Error('HTTP '+response.status+' na página '+page);
+      const body=await response.json();
+      if(Number(body?.retcode)!==0)throw Error(
+        String(body?.message||'Consulta recusada pelo SPX').slice(0,150));
+      const data=body?.data;
+      if(!data||!Array.isArray(data.list)||
+         !Number.isSafeInteger(data.total)||data.total<0)
+        throw Error('Formato de resposta inesperado na página '+page);
+      return data;
+    }finally{clearTimeout(timeout);}
+  }
+  async function scanLTs(){
+    if(ltData.running)return;
+    const state=createLTData();
+    ltData=state;
+    state.running=true;
+    state.controller=new AbortController();
+    ltUI.search.disabled=true;
+    ltUI.stop.disabled=false;
+    ltUI.copy.disabled=true;
+    ltUI.results.replaceChildren();
+    ltUI.feedback.textContent='Iniciando consulta da roteirização (somente leitura)...';
+    const signal=state.controller.signal;
+    const addPage=(page,data)=>{
+      if(state.total===null){
+        state.total=data.total;
+        state.pagesExpected=Math.ceil(data.total/LT_PAGE_SIZE);
+        if(state.pagesExpected>LT_MAX_PAGES)
+          throw Error('Total acima do limite seguro de '+LT_MAX_PAGES+' páginas.');
+      }
+      if(data.total!==state.total)
+        throw Error('Total do SPX mudou durante a consulta. Resultado parcial.');
+      const expected=Math.min(LT_PAGE_SIZE,Math.max(0,state.total-(page-1)*LT_PAGE_SIZE));
+      if(data.list.length!==expected)
+        throw Error('Página '+page+' incompleta: '+data.list.length+' de '+expected+' BRs.');
+      addLTOrders(state,data.list);
+      state.processed+=data.list.length;
+      state.pagesDone++;
+      updateLTProgress();
+    };
+    try {
+      const first=await fetchLTPage(1,signal);
+      addPage(1,first);
+      let next=2;
+      async function worker(){
+        while(!signal.aborted){
+          const page=next++;
+          if(page>state.pagesExpected)break;
+          try {
+            const data=await fetchLTPage(page,signal);
+            if(signal.aborted)break;
+            addPage(page,data);
+          }catch(error){
+            if(!state.error)state.error='Página '+page+': '+String(error?.message||error);
+            state.controller.abort();
+            break;
+          }
+          if(!signal.aborted)await new Promise(done=>setTimeout(done,250));
+        }
+      }
+      await Promise.all([worker(),worker()]);
+      state.complete=!signal.aborted&&state.pagesDone===state.pagesExpected&&
+        state.processed===state.total&&state.duplicates===0&&state.conflicts===0;
+      if(!state.complete&&!state.error)
+        state.error=state.duplicates>0
+          ? 'BRs repetidos entre páginas; conferir integridade.'
+          : 'Pesquisa não concluída.';
+    }catch(error){
+      if(!state.error)state.error=String(error?.message||error);
+      state.complete=false;
+    }finally{
+      state.running=false;
+      ltUI.search.disabled=false;
+      ltUI.stop.disabled=true;
+      renderLTResults();
+      updateLTProgress();
+      ltUI.feedback.textContent=state.complete
+        ?'Pesquisa concluída: '+state.groups.size+' LTs. BRs únicos por LT conferidos.'
+        :'Resultado PARCIAL / INCOMPLETO: '+(state.error||'Pesquisa interrompida')+
+          '. Não use as quantidades como totais definitivos.';
+    }
+  }
+  ltUI.search.onclick=scanLTs;
 
   search.onclick = async () => {
     const codes = [...new Set(input.value.toUpperCase().match(/\bTO(?=[A-Z0-9]*\d)[A-Z0-9]+\b/g) || [])];

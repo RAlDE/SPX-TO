@@ -1,3 +1,13 @@
+## 23/12/2026 — BR/TOs v0.1.4, nova aba LTs da roteirização
+
+**Evidência final do operador:** Payload da requisição POST `/spx_delivery/admin/delivery/route/collection_pool/list/v2` mostrou `pageno:2`, `count:50` e todos os filtros de dimensões em `-1` (`min/max_length`, `min/max_width`, `min/max_height`, `min/max_weight`, `min/max_any_dimension`). Response da mesma consulta: `retcode=0`, `data.total=49042`, `list` de 50 BRs; cada item fornece `shipment_id`, `lh_id`, `TO_id`, `tracking_status`. No recorte, LT `LT0QCN02Q3CL1` e status 15, rótulo observado `SOC_LHTransporting`.
+
+**Implementação v0.1.4:** sem alterar handlers, API nem cálculo da pesquisa por TO anterior, adicionada aba "LTs da roteirização" em `painel.js`. POST de leitura acionado apenas pelo botão do operador, `count=50`, `pageno=1..ceil(total/50)`, filtros observados em -1, **duas requisições concorrentes**, pausa de 250ms entre páginas por trabalhador, interrupção e timeout de 30s. Máximo preventivo de 2500 páginas. Sem manipulação direta de cookies, sem movimentar pedidos. No retorno, agrupar por LT (`lh_id`) e contar BRs únicos por LT; status em contagem, com label `SOC_LHTransporting (15)` comprovada e `Código N` nos demais (não inventar mapeamento). Itens sem LH ID não viram LT. Duplicidade/página ausente, total variável, falha HTTP ou interrupção deixam resultado **PARCIAL**. Cópia TSV do resumo `LT\tBRs\tStatus`, sem cabeçalho, e lista expansível de BRs com botão de cópia por LT. Interface preta/laranja e arraste preservados.
+
+**Escala:** no print 49.042 registros e 50 por página = 981 páginas. Essa primeira implementação usa a listagem oficial e é destinada a teste controlado; **não foi validada no SPX real**. Não afirmar que captura todas as LTs de outras estações ou outros filtros. Havendo restrição de consulta, resposta inesperada, limite 429/403 ou erro de autorização, sinalizar parcial e investigar, sem contornar mecanismos de segurança.
+
+**Testes:** compilação JS do `painel.js` e teste de agrupamento local (13 cenários). **Validação operacional no SPX pendente.** O instalador é carregado localmente (v0.1.4) e **não atualiza automaticamente pelo GitHub**; atualizar a pasta instalada no Chrome. SPX AGING, SPX-DV e OnHold não modificados.
+
 ## 23/12/2026 — endpoint e método confirmados na requisição v2
 
 **Nova evidência:** print da aba `Network → Headers → General` da requisição `v2` ligada à listagem `#/lmRouteCollectionPool`.
