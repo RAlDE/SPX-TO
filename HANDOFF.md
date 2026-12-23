@@ -20,3 +20,8 @@ Vídeo de ~69s mostra página `#/lmRouteCollectionPool` com colunas `SPX TN` (BR
 ## 23/12/2026 — estrutura real do JSON da listagem (página 2)
 
 Captura da aba Network/Response e JSON `Texto colado(7).txt` fornecidos. `retcode=0`, `data.total=49042`, `data.list.length=50`. Nos 50 registros: 50 `shipment_id` diferentes, **a mesma LT `LT0QCN02Q3CL1`**, 17 TOs diferentes e `tracking_status=15` (rótulo `SOC_LHTransporting` visível na página). Campos relevantes: `shipment_id`, `lh_id`, `TO_id`, `tracking_status`, `destination_station_id`. O total 49.042 é dos BRs do conjunto, não da LT. Paginando com 50, são ~981 páginas. **A URL, método e Payload da requisição selecionada `v2` ainda não foram fornecidos.** Pedir SOMENTE screenshot de General (Request URL/Method) e Payload sanitizado, sem Request Headers, Cookies, tokens. Planejar consulta e agrupamento confiável LT→BR único→status. Código/versão 0.1.3 preservados. Detalhes em PROJECT_CONTEXT.md.
+
+
+## 23/12/2026 — URL e método da listagem de LTs confirmados
+
+Print da requisição `v2` em `Network > Headers > General`: **POST** `/spx_delivery/admin/delivery/route/collection_pool/list/v2`, HTTP **200**. A resposta já fornecida tem `data.total=49042`, página com 50 registros e campos BR/LT/TO/status. **Payload ainda pendente** para determinar paginação/filtros. Não armazenar cookies, `Pg-I`, tokens ou Request Headers. O endpoint existente de consulta TO é separado e permanece intocado; manifest/painel **0.1.3**. Ver PROJECT_CONTEXT.md.
