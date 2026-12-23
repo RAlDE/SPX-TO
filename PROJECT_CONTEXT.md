@@ -1,3 +1,13 @@
+## 23/12/2026 — BR/TOs v0.1.5: data LH inicial, filtro de status e cópia
+
+**Pedido e evidência:** página de roteirização mostra a mesma LT `LT0QCN02Q7CZ1` com `Tempo de transporte LH` em 23/12/2026 às **15:25** e **16:00**; mostrar na LT **a menor data válida**, 23/12/2026 15:25 no exemplo, se não houver evento anterior nas outras páginas. Listar cada LT uma vez, quantidade de BRs únicos, status, data, filtro por status e botão de cópia.
+
+**Implementação:** `painel.js` v0.1.5 lê `lh_transported_time` de cada item de `POST /spx_delivery/admin/delivery/route/collection_pool/list/v2`, aceita Unix segundos/milissegundos, string local `DD-MM-YYYY HH:mm`/`DD/MM/YYYY HH:mm` e ISO com timezone; ignora `0`, vazios e inválidos. Mantém `firstLHTransportMs` mínimo por LT, inclusive em BR repetido; exibe data em `America/Sao_Paulo` ou `—`. A resposta anterior com status 15 tinha `lh_transported_time=0`, logo não inventar data nesses registros.
+
+**Filtro:** dropdown populado pelos `tracking_status` realmente retornados, com `Todos os status`; somente o código `15` tem mapeamento confirmado `SOC_LHTransporting`, demais `Código N`. Ao filtrar, a **quantidade de BRs por LT** passa a contar somente os BRs daquele status e a cópia de BRs por LT também segue o filtro. A primeira data da LT continua a mais antiga de todo o conjunto, **não** é alterada pelo filtro. Filtro de código LT pode ser combinado. Cópia do resumo (apenas LTs visíveis): `LT\tData inicial LH\tQuantidade de BRs do filtro\tStatus com quantidades`, sem cabeçalho, e indicador PARCIAL se a pesquisa estiver incompleta.
+
+**Escala e integridade:** pesquisa paginada anterior preservada e só se considera globalmente completa se todas páginas forem validadas. Nenhum dado externo obtido fora do SPX; nenhuma alteração de pedidos. Fluxo antigo TO→BR preservado. **24 testes locais de data/filtro/duplicidade e sintaxe JS passaram.** Teste operacional no SPX ainda pendente, incluindo a interpretação real de tempos não nulos da API. Apenas repositório SPX-TO alterado, sem autoupdate remoto na v0.1.5.
+
 ## 23/12/2026 — BR/TOs v0.1.4, nova aba LTs da roteirização
 
 **Evidência final do operador:** Payload da requisição POST `/spx_delivery/admin/delivery/route/collection_pool/list/v2` mostrou `pageno:2`, `count:50` e todos os filtros de dimensões em `-1` (`min/max_length`, `min/max_width`, `min/max_height`, `min/max_weight`, `min/max_any_dimension`). Response da mesma consulta: `retcode=0`, `data.total=49042`, `list` de 50 BRs; cada item fornece `shipment_id`, `lh_id`, `TO_id`, `tracking_status`. No recorte, LT `LT0QCN02Q3CL1` e status 15, rótulo observado `SOC_LHTransporting`.

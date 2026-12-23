@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "BR/TOs – SPX",
-  "version": "0.1.4",
-  "description": "Pesquisa TOs em lote e agrupa LTs da roteirização por BR e status.",
+  "version": "0.1.5",
+  "description": "Consulta TOs e LTs da roteirização com data LH, quantidades e filtros.",
   "permissions": [
     "activeTab",
     "scripting"

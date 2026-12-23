@@ -1,4 +1,4 @@
-# BR-TO v0.1.4
+# BR-TO v0.1.5
 
 **Duas opções na mesma caixa:**
 - **TOs → BRs:** o processo anterior de consultar TOs e expandir/copiar os BRs, preservado.
@@ -18,3 +18,11 @@ No SPX, selecione a estação adequada. Abra a aba **LTs da roteirização**, cl
 
 ## Segurança e testes
 Esta função faz POST **somente de consulta de listagem**, sem enviar alterações de pedidos. Não utiliza cookies explicitamente nem envia BRs ao GitHub. Nunca enviar tokens ou cabeçalhos de autenticação ao histórico do projeto. A API e o esquema foram identificados no DevTools pelo operador; a nova chamada **ainda necessita validação real no navegador**. O modo TO antigo foi preservado.
+
+## Novidade 0.1.5: data e status das LTs
+
+- Exibe por LT o **primeiro Tempo de transporte LH válido**, encontrado em qualquer BR/página, em `DD/MM/AAAA HH:mm` (São Paulo). Valor ausente ou zero = `—`.
+- Filtro **Status dos BRs**, combinado com filtro por código LT. Selecionando status, a quantidade é de BRs distintos daquele status e a cópia reflete a seleção.
+- Botão **Copiar LTs** entrega quatro colunas tabuladas, sem cabeçalho: **LT, Data LH, Quantidade de BRs do filtro, Status/contagens**.
+- Nenhuma modificação na função de consultar TOs; listagem de LTs só exibe total completo se todas páginas forem processadas.
+- **Atualização local obrigatória:** baixar arquivos da versão nova, substituir a pasta instalada e recarregar em chrome://extensions. Módulo 0.1.5 ainda não validado no SPX real.
