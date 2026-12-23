@@ -49,3 +49,8 @@ Após publicar v0.1.4, a rotina `fetchLTPage` foi executada com respostas de API
 
 **Escala e integridade:** pesquisa paginada anterior preservada e só se considera globalmente completa se todas páginas forem validadas. Nenhum dado externo obtido fora do SPX; nenhuma alteração de pedidos. Fluxo antigo TO→BR preservado. **24 testes locais de data/filtro/duplicidade e sintaxe JS passaram.** Teste operacional no SPX ainda pendente, incluindo a interpretação real de tempos não nulos da API. Apenas repositório SPX-TO alterado, sem autoupdate remoto na v0.1.5.
 
+
+
+## 23/12/2026 — v0.1.6, ordem LT/Quantidade/Data/Status
+
+Alteração apenas de apresentação e cópia, mantendo todos os cálculos da v0.1.5. Cada LT mostra código, quantidade, primeira data LH e status; o botão Copiar LTs usa TSV **LT\tQuantidade\tData\tStatus**. Sem cabeçalhos; filtros existentes preservados. Instalação local precisa atualizar painel.js + manifest.json. Validação SPX real pendente. Consultar PROJECT_CONTEXT.md.

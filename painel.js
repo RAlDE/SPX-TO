@@ -1,4 +1,4 @@
-// SPX-TO-MODULE:0.1.5
+// SPX-TO-MODULE:0.1.6
 (() => {
   if (location.origin !== 'https://spx.shopee.com.br') return;
   const existing = document.getElementById('spx-br-to-panel');
@@ -63,7 +63,7 @@
       #lt-progress{padding:7px 14px;color:#ffbf91;font-size:12px;display:block}
     </style>
     <section aria-label="BRs por TO">
-      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.5</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
+      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.6</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
       <nav id="mode-tabs" aria-label="Consultas disponíveis"><button id="tab-to" aria-pressed="true">TOs → BRs</button><button id="tab-lt" aria-pressed="false">LTs da roteirização</button></nav>
       <label for="input">Números das TOs</label>
       <textarea id="input" rows="3" placeholder="Cole uma ou mais TOs"></textarea>
@@ -354,14 +354,17 @@
       const details=document.createElement('details');
       const summary=document.createElement('summary');
       const title=document.createElement('b');
-      title.textContent=group.code+' · '+count+
-        (ltUI.status.value?' de '+group.orders.size+' BRs (filtro)':' BRs')+
+      title.textContent=group.code;
+      const quantity=document.createElement('span');
+      quantity.textContent='Quantidade: '+count+' BRs'+
+        (ltUI.status.value?' (de '+group.orders.size+' no total)':'')+
         ' · '+group.tos.size+' TOs';
       const date=document.createElement('span');
-      date.className='lt-time';date.textContent='Primeiro transporte LH: '+formatLTTransportTime(group.firstLHTransportMs);
+      date.className='lt-time';
+      date.textContent='Data: '+formatLTTransportTime(group.firstLHTransportMs);
       const status=document.createElement('span');
-      status.textContent=statusSummary;
-      summary.append(title,date,status);
+      status.textContent='Status: '+statusSummary;
+      summary.append(title,quantity,date,status);
       details.append(summary);
       details.addEventListener('toggle',()=>{
         if(!details.open||details.querySelector('pre'))return;
@@ -393,12 +396,12 @@
   ltUI.status.onchange=renderLTResults;
   ltUI.copy.onclick=async()=>{
     const rows=selectedLTViews().map(({group,count,statusSummary})=>[
-      group.code,formatLTTransportTime(group.firstLHTransportMs),count,statusSummary].join('\t'));
+      group.code,count,formatLTTransportTime(group.firstLHTransportMs),statusSummary].join('\t'));
     if(!rows.length)return;
     try{
       await navigator.clipboard.writeText(rows.join('\n'));
       ltUI.feedback.textContent=rows.length+
-        ' LTs copiadas (LT, data LH, BRs do filtro, status com contagens).'+
+        ' LTs copiadas (LT, quantidade, data LH, status com contagens).'+
         (ltData.complete?'':' ATENÇÃO: resultado parcial.');
     }catch{ltUI.feedback.textContent='Cópia bloqueada pelo navegador.';}
   };

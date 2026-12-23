@@ -1,3 +1,7 @@
+## 23/12/2026 — v0.1.6: ordem da caixa e cópia LT → Quantidade → Data → Status
+
+**Pedido:** priorizar quantidade e data no painel de LTs; manter filtro de status e botão de cópia. A apresentação de cada LT foi estruturada como **código da LT, Quantidade de BRs, Data do primeiro transporte LH, Status com contagens**. O total de TOs segue no resumo da quantidade, sem alterar a contagem de BRs. A exportação TSV foi alterada da ordem `LT, Data, Quantidade, Status` para **`LT, Quantidade, Data, Status`**, sem cabeçalho, obedecendo os filtros ativos. Nenhuma mudança na busca paginada, status, cálculo da menor data válida, regra de duplicidade, endpoint da TO ou configuração do carregador. Nova versão local **0.1.6**, deve substituir a pasta instalada e recarregar no Chrome; não existe autoupdate remoto. Testes de sintaxe, preservação do módulo TO e formato de cópia; validação real do SPX pendente.
+
 ## 23/12/2026 — BR/TOs v0.1.5: data LH inicial, filtro de status e cópia
 
 **Pedido e evidência:** página de roteirização mostra a mesma LT `LT0QCN02Q7CZ1` com `Tempo de transporte LH` em 23/12/2026 às **15:25** e **16:00**; mostrar na LT **a menor data válida**, 23/12/2026 15:25 no exemplo, se não houver evento anterior nas outras páginas. Listar cada LT uma vez, quantidade de BRs únicos, status, data, filtro por status e botão de cópia.

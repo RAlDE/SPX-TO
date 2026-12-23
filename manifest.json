@@ -1,7 +1,7 @@
 {
   "manifest_version": 3,
   "name": "BR/TOs – SPX",
-  "version": "0.1.5",
+  "version": "0.1.6",
   "description": "Consulta TOs e LTs da roteirização com data LH, quantidades e filtros.",
   "permissions": [
     "activeTab",

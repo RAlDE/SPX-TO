@@ -1,4 +1,4 @@
-# BR-TO v0.1.5
+# BR-TO v0.1.6
 
 **Duas opções na mesma caixa:**
 - **TOs → BRs:** o processo anterior de consultar TOs e expandir/copiar os BRs, preservado.
@@ -26,3 +26,7 @@ Esta função faz POST **somente de consulta de listagem**, sem enviar alteraç�
 - Botão **Copiar LTs** entrega quatro colunas tabuladas, sem cabeçalho: **LT, Data LH, Quantidade de BRs do filtro, Status/contagens**.
 - Nenhuma modificação na função de consultar TOs; listagem de LTs só exibe total completo se todas páginas forem processadas.
 - **Atualização local obrigatória:** baixar arquivos da versão nova, substituir a pasta instalada e recarregar em chrome://extensions. Módulo 0.1.5 ainda não validado no SPX real.
+
+## v0.1.6 — prioridade para Quantidade e Data
+
+A aba **LTs da roteirização** exibe, para cada LT, nesta ordem: **LT → Quantidade de BRs → Data do primeiro transporte LH → Status**. A quantidade considera o filtro de status quando selecionado, e a primeira data é a mais antiga válida entre os BRs da LT. O botão **Copiar LTs** acompanha a mesma ordem, em colunas tabuladas **LT, Quantidade, Data, Status**, sem cabeçalho. A consulta TO → BR, filtros, segurança, paginação, demais ações e processamento permanecem iguais.
