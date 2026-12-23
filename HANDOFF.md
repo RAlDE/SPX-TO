@@ -54,3 +54,8 @@ Após publicar v0.1.4, a rotina `fetchLTPage` foi executada com respostas de API
 ## 23/12/2026 — v0.1.6, ordem LT/Quantidade/Data/Status
 
 Alteração apenas de apresentação e cópia, mantendo todos os cálculos da v0.1.5. Cada LT mostra código, quantidade, primeira data LH e status; o botão Copiar LTs usa TSV **LT\tQuantidade\tData\tStatus**. Sem cabeçalhos; filtros existentes preservados. Instalação local precisa atualizar painel.js + manifest.json. Validação SPX real pendente. Consultar PROJECT_CONTEXT.md.
+
+
+## 23/12/2026 — novo plano LT on-demand (pendente de Payload LH ID)
+
+A pedido do operador, abandonar a tentativa de varrer e armazenar 49 mil BRs para totais de LT; a base muda durante o dia e causou erro na página 279 na v0.1.6. Objetivo: **consulta atual por LT** (se LH ID filter do endpoint confirmado existir), retornar **LT, quantidade atual, primeira data LH, distribuição de status**, somente resumos, filtro/cópia; nenhuma lista de BRs. Capturar primeiro o `Payload` após escolher uma LT no filtro nativo **LH ID**, confirmar `data.total` filtrado. **Não inventar parâmetro de filtro** e não publicar alteração funcional antes de comprovar. Código permanece v0.1.6; ZIP sempre versionado `SPX-TO-vX.Y.Z.zip`. Detalhes em PROJECT_CONTEXT.md.
