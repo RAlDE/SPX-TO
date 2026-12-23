@@ -10,3 +10,8 @@ O usuário confirmou o funcionamento da 0.1.0 no SPX. A 0.1.1 adota fundo preto 
 
 # 0.1.0 · 08/12/2026
 Ler PROJECT_CONTEXT.md. Teste local em Node com interface e rede simuladas, usando a resposta fornecida da segunda página (24 de 75). Conferidas quatro páginas, lote, cópia, falha HTTP, duplicidade e TO vazia. Validar a instalação, sessão e área de transferência no portal. Conferir uma TO de 75 pedidos (24 + 24 + 24 + 3) e outra de 54. Manter os dados reais fora do repositório.
+
+
+## 23/12/2026 — pesquisa nova função LT da roteirização (SEM CÓDIGO)
+
+Vídeo de ~69s mostra página `#/lmRouteCollectionPool` com colunas `SPX TN` (BR), `LH ID` (LT), `PARA ID` (TO) e `Status` (do BR), repetição de uma LT em muitas linhas e várias páginas; trecho mostra 49.051 BRs / 2.044 páginas de 24. Operador quer adicionar aba na própria extensão TO: **uma LT única, quantidade de BRs únicos e distribuição dos status**, lista expansível/cópia; preservar extração por TO existente. **Endpoint list/export ainda não confirmado**. Não varrer 2.044 páginas cegamente nem inventar totais; priorizar endpoint/exportação autorizados e sinalização de parcial. Detalhes e plano em `PROJECT_CONTEXT.md`. Manifest/painel permanecem v0.1.3, intocados.
