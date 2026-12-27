@@ -1,3 +1,10 @@
+## Instalação — arquivo ZIP versionado gerado pelo GitHub
+
+- Os arquivos de **código da v0.1.8** foram publicados em main, e a branch versionada **`v0.1.8`** aponta para a versão conferida. Link de instalação: https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.1.8.zip.
+- O primeiro ZIP binário escrito manualmente em `releases/SPX-TO-v0.1.8.zip` **não passou no teste de integridade e foi removido**. Ele NÃO deve ser distribuído. Usa-se em vez disso o **ZIP automático do GitHub** da branch versionada, que contém os arquivos da extensão e documentação.
+- A atualização funciona por extração e carregamento da pasta com `manifest.json`, como antes. O fluxo principal TOs→BRs não sofreu mudança.
+- Verificação adicional: **16 testes simulados de ponta a ponta** com três LTs coladas (deduplicadas), descoberta automática ignorada no modo manual, retorno data sem hora, `sem entrada`, duas páginas de uma LT, status nomeados em colunas e cópia de quatro informações passaram. Validação real SPX da v0.1.8 pendente.
+
 ## 27/12/2026 — SPX-TO v0.1.8, múltiplas LTs coladas, status em colunas e data sem hora
 
 **Pedido do operador, validado com screenshot real v0.1.7:** preservar consulta `TOs → BRs` e melhorar somente aba `LTs da roteirização`. A tela anterior já havia encontrado **43/43 LTs com data e status conferidos**, em 904 páginas por LT; o usuário deseja **colar lista de várias LTs** para consulta em massa, **mostrar os nomes dos status em vez dos códigos**, **data DD/MM/AAAA sem horário**, **data ausente/zero = `sem entrada`**, e, na cópia TSV, **cada status em uma coluna própria**, não concatenado.
