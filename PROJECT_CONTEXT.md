@@ -1,3 +1,14 @@
+## 27/12/2026 — investigação: LT0QCN02Q9CA1 exibe data mas página SPX mostra hífens
+
+**Evidência enviada pelo operador:** screenshot da v0.1.8 mostrando a LT **LT0QCN02Q9CA1**, **4866 BRs**, **Data: 20/12/2026**, status **LMHub_LHArrived: 4858** e **Status não identificado: 8**. Na página `#/lmRouteCollectionPool`, filtro **LH ID** da mesma LT está selecionado; as linhas visíveis da coluna **Tempo de transporte LH** mostram `-`.
+
+**Verificação do código real `painel.js` v0.1.8:** `ingestPage(g,page,data)` lê `item.lh_transported_time`, passa por `parseLHTransportTime` e preserva a **menor data válida não nula de todos os BRs da LT** em `g.date`. O `ltDate(g)` formata em dia/mês/ano. `g.checked` comprova apenas que páginas/contagem/duplicidade foram concluídas, **não prova** que todos os BRs tenham data nem que a data seja de **recebimento**. O valor no painel é um mínimo de **transporte LH**, não o dia de recebimento no LM Hub. A coluna visível no SPX é só uma página/subconjunto da LT; portanto `-` nas linhas mostradas não prova que todos os 4866 registros têm horário nulo. Também não prova que algum possua: precisamos capturar evidência que ligue o dia 20/12 a pelo menos um registro real.
+
+**Incerteza importante:** a v0.1.8 não mostra número de registros com `lh_transported_time` válido, nem o status do registro que originou a data. Possível que só poucos BRs tenham tempo preenchido; como status principais eram 880, observar especialmente os 8 em status não identificado, mas **não presumir a origem sem validação**. Se 0 registros têm tempo válido e painel mostra data, há erro a investigar.
+
+**Próximo ajuste recomendado, PENDENTE DE APROVAÇÃO/VALIDAÇÃO:** instrumentar contadores efêmeros `withLHTime` / `withoutLHTime` por LT e eventual evidência mínima de fonte da data (status e identificador do registro somente em diagnóstico local sob demanda, sem exportar nem persistir BRs). Separar claramente rótulo `Primeiro transporte LH` de `Recebimento da LT`; `sem entrada` só após leitura completa se nenhum horário válido, `a conferir` em leitura parcial. NÃO alterar regras de contagem, status, varredura, TOs→BRs ou manifest sem teste. **Nenhuma mudança funcional nesta investigação**; release segue v0.1.8.
+
+
 ## Instalação — arquivo ZIP versionado gerado pelo GitHub
 
 - Os arquivos de **código da v0.1.8** foram publicados em main, e a branch versionada **`v0.1.8`** aponta para a versão conferida. Link de instalação: https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.1.8.zip.
