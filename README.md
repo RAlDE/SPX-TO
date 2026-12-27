@@ -23,3 +23,12 @@ São exemplos, não valores reais. A primeira data usa o menor `lh_transported_t
 Baixe **SPX-TO-v0.1.8.zip**, extraia e carregue a pasta que contém `manifest.json` pelo `chrome://extensions`. Desative versão antiga, atualize o SPX. A extensão **não tem autoupdate remoto**, então a pasta instalada precisa ser atualizada. Não compartilhe cookies, tokens ou request headers.
 
 Validação com respostas simuladas e inspeção estática concluída; **teste SPX real pendente**.
+
+
+## Link de instalação versionado
+
+Baixe o ZIP oficial gerado pelo GitHub da versão **v0.1.8**:
+
+https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.1.8.zip
+
+A pasta extraída contém `manifest.json`, `painel.js`, `abrir.js` e `to.png`, necessários à instalação em `chrome://extensions → Carregar sem compactação`. O nome do download contém o projeto e a versão. O ZIP está disponível pela branch de release `v0.1.8`; o artefato binário anterior foi retirado após verificação de integridade falhar. Não use links antigos de `releases/SPX-TO-v0.1.8.zip`.
