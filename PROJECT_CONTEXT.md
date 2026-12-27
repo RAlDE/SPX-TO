@@ -1,3 +1,13 @@
+## 27/12/2026 — Payload da descoberta LT: somente `count: 50`
+
+**Evidência:** print do DevTools `Network → get_distinct_lh_id → Payload` feito com o filtro de `LH ID` aberto em `#/lmRouteCollectionPool`.
+
+- O corpo enviado ao endpoint confirmado `POST /api/spx/lmroute/adminapi/collection_pool/get_distinct_lh_id` é **`{"count":50}`**. Nenhum `pageno`, `offset`, `keyword` ou filtro aparece no Payload visível desse teste.
+- **Consequência:** a API está sendo solicitada com um parâmetro `count` limitado a 50; o vídeo anterior comprovou resposta `data.list` com códigos LT, mas NÃO foi demonstrado que esse array cobre **todas** as LTs da estação. Não inferir uma lista completa nem automatizar uma coleta que perca LTs.
+- **Teste seguinte recomendado:** inspecionar se a resposta da chamada contém exatamente 50 itens e metadados de paginação (retorno final da Response, removendo RequestID); investigar se o filtro nativo faz chamadas adicionais ao **digitar trecho de LT** ou rolar a lista, verificando se aparecem `keyword` ou `count` diferentes. Se necessário, testar somente chamada GET/POST de leitura com `count` maior e sem contornar limites do serviço, porém respeitar o comportamento suportado pelo SPX.
+- **Quantidade conhecida:** `list/v2` com `lh_id_list:"LT0QCQ02QBUO1"` retornou `data.total:332` para a LT naquele momento. Isso é quantidade atual daquele filtro, mas NÃO fornece por si só todos os status ou a data mais antiga (a primeira página pode ter 24 de 332 itens).
+- **Objetivo preservado:** descobrir todas as LTs sem percorrer o global de 45–50 mil BRs; consultar quantidade por LT no momento; exibir somente `LT | Quantidade | Data | Status`, com filtro e cópia, sem BRs na caixa. Código e manifesto **v0.1.6 sem alterações**. Pacotes sempre com versão no nome `SPX-TO-vX.Y.Z.zip`.
+
 ## 27/12/2026 — endpoint confirmado para descobrir LTs distintas (get_distinct_lh_id)
 
 **Capturas de rede enviadas pelo operador:** página `#/lmRouteCollectionPool` com filtro nativo `LH ID` aberto, requisição `get_distinct_lh_id` selecionada em `Network → Headers → General` e `Response`.
