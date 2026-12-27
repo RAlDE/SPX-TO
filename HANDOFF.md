@@ -96,3 +96,8 @@ Print da requisição com filtro nativo aberto: `POST /api/spx/lmroute/adminapi/
 ## 27/12/2026 — v0.1.8 status nomeado / colunas TSV / data sem hora / LTs em massa
 
 Implementado na aba LT: textarea de múltiplas LTs deduplicadas (vazio = descoberta automática, preenchido = apenas LTs coladas); até 500 códigos, sem truncar. Data mostrada/copied DD/MM/AAAA sem hora; se grupo conferido sem data, `sem entrada`; se não conferido, `a conferir`. Status por nome (15,36,880 confirmados; 1,64,65 referência externa sujeita a validação) e desconhecidos sem código, `Status não identificado`. Cada status em coluna TAB separada na cópia, e uma linha por status no painel. Filtros preservados e consulta TO→BR original não modificada. ZIP: **SPX-TO-v0.1.8.zip**. Requer teste SPX real, especialmente nome dos códigos não mapeados.
+
+
+## 27/12/2026 — pacote ZIP v0.1.8 corrigido
+
+A tentativa inicial de criar ZIP binário com o conector GitHub falhou na integridade; o arquivo corrompido `releases/SPX-TO-v0.1.8.zip` foi deletado. Em vez de distribuí-lo, foi criada branch congelada `v0.1.8`, cujo ZIP de origem o GitHub gera automaticamente: https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.1.8.zip. Nome do download inclui versão; instalar selecionando a pasta com manifest.json. Confirmado em simulação: 16 checks do fluxo múltiplas LTs → quantidade → dia sem hora → status nomeados por coluna → copiar; função TO original preservada. Real SPX ainda pendente.
