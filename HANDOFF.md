@@ -59,3 +59,8 @@ Alteração apenas de apresentação e cópia, mantendo todos os cálculos da v0
 ## 23/12/2026 — novo plano LT on-demand (pendente de Payload LH ID)
 
 A pedido do operador, abandonar a tentativa de varrer e armazenar 49 mil BRs para totais de LT; a base muda durante o dia e causou erro na página 279 na v0.1.6. Objetivo: **consulta atual por LT** (se LH ID filter do endpoint confirmado existir), retornar **LT, quantidade atual, primeira data LH, distribuição de status**, somente resumos, filtro/cópia; nenhuma lista de BRs. Capturar primeiro o `Payload` após escolher uma LT no filtro nativo **LH ID**, confirmar `data.total` filtrado. **Não inventar parâmetro de filtro** e não publicar alteração funcional antes de comprovar. Código permanece v0.1.6; ZIP sempre versionado `SPX-TO-vX.Y.Z.zip`. Detalhes em PROJECT_CONTEXT.md.
+
+
+## 27/12/2026 — resposta completa página 6, mapeamento status 36 e próximo teste
+
+Payload do SPX: `pageno:6`, `count:24`, filtros dimensionais -1. Resposta `data.total=45595`, 24 linhas e **24 BRs únicos**, todos na `LT0QCQ02QBUO1`, `tracking_status=36` (rótulo na UI `SOC_LHTransported`), estação 5459. Menor `lh_transported_time` da página 6 = `1798336510` = **26/12/2026 22:55:10** (São Paulo), ainda não o mínimo de toda LT. Com 24/página, ~1900 páginas; não basta para conhecer todas as LTs ou quantidades por LT. Ainda falta comprovar filtro LH ID no Payload e se `data.total` passa a ser o total filtrado da LT. Solicitar print apenas de Payload+total após escolher LT no campo nativo. Sem código modificado, ver PROJECT_CONTEXT.md.
