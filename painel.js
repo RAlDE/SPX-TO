@@ -1,4 +1,4 @@
-// SPX-TO-MODULE:0.1.8
+// SPX-TO-MODULE:0.1.9
 (() => {
   if (location.origin !== 'https://spx.shopee.com.br') return;
   const existing = document.getElementById('spx-br-to-panel');
@@ -68,7 +68,7 @@
       #lt-progress{padding:7px 14px;color:#ffbf91;font-size:12px;display:block}
     </style>
     <section aria-label="BRs por TO">
-      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.8</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
+      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.9</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
       <nav id="mode-tabs" aria-label="Consultas disponíveis"><button id="tab-to" aria-pressed="true">TOs → BRs</button><button id="tab-lt" aria-pressed="false">LTs da roteirização</button></nav>
       <label for="input">Números das TOs</label>
       <textarea id="input" rows="3" placeholder="Cole uma ou mais TOs"></textarea>
@@ -236,6 +236,9 @@
     '880':'LMHub_LHArrived'
   });
   const statusLabel=s=>STATUS_NAMES[String(s)]||'Status não identificado';
+  // Apenas estados de transporte LH podem estabelecer a data.
+  // Chegada ao hub (880) e status desconhecidos não comprovam a entrada LH.
+  const LH_TRANSPORT_STATUSES=new Set(['15','36','64','65']);
   // Aceita colagem por linha, espaços, vírgulas ou texto copiado do SPX.
   // Remove LTs repetidas; rejeita textos inválidos sem disparar busca global.
   function parseLTInput(text){
@@ -287,7 +290,8 @@
     return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');
   }
   const makeGroup=code=>({code,total:null,checked:false,date:0,
-    counts:new Map(),hashes:new Map(),scanned:0,pages:0,done:0,issue:'',drift:false});
+    counts:new Map(),hashes:new Map(),scanned:0,pages:0,done:0,issue:'',drift:false,
+    validLHTimeCount:0,ignoredOtherStatusTimeCount:0});
   const newLTState=()=>({groups:new Map(),codes:[],running:false,complete:false,
     countDone:0,pagesDone:0,listLimited:false,listChanged:false,error:'',controller:null});
   let ltData=newLTState();
@@ -304,8 +308,6 @@
       if(normalizeLT(item?.lh_id)!==g.code){g.issue='LT divergente na resposta';continue;}
       const br=String(item?.shipment_id??'').trim().toUpperCase();
       if(!/^BR[A-Z0-9]+$/.test(br)){g.issue='BR inválido na resposta';continue;}
-      const timestamp=parseLHTransportTime(item?.lh_transported_time);
-      if(timestamp&&(!g.date||timestamp<g.date))g.date=timestamp;
       const key=hashBR(br),status=item?.tracking_status==null?'?':String(item.tracking_status);
       const previous=g.hashes.get(key);
       if(previous!==undefined){
@@ -314,6 +316,15 @@
       }
       g.hashes.set(key,status);g.scanned++;
       g.counts.set(status,(g.counts.get(status)||0)+1);
+      const timestamp=parseLHTransportTime(item?.lh_transported_time);
+      if(timestamp){
+        if(LH_TRANSPORT_STATUSES.has(status)){
+          g.validLHTimeCount++;
+          if(!g.date||timestamp<g.date)g.date=timestamp;
+        }else{
+          g.ignoredOtherStatusTimeCount++;
+        }
+      }
     }
     g.done++;ltData.pagesDone++;
   }

@@ -1,4 +1,4 @@
-# SPX-TO v0.1.8
+# SPX-TO v0.1.9
 
 A função **TOs → BRs** continua igual à versão validada. A aba **LTs da roteirização** consulta quantidades atuais de LTs através do filtro oficial do SPX, sem armazenar ou exibir listas de BR.
 
@@ -32,3 +32,11 @@ Baixe o ZIP oficial gerado pelo GitHub da versão **v0.1.8**:
 https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.1.8.zip
 
 A pasta extraída contém `manifest.json`, `painel.js`, `abrir.js` e `to.png`, necessários à instalação em `chrome://extensions → Carregar sem compactação`. O nome do download contém o projeto e a versão. O ZIP está disponível pela branch de release `v0.1.8`; o artefato binário anterior foi retirado após verificação de integridade falhar. Não use links antigos de `releases/SPX-TO-v0.1.8.zip`.
+
+
+## v0.1.9 — correção da data de LH
+A data apresentada é o **primeiro horário válido de Tempo de transporte LH**, exclusivamente de registros em status de transporte LH (15, 36, 64 ou 65). O estado `LMHub_LHArrived` (880) e status não identificado não estabelecem data da LT. Sem horário elegível ao final da pesquisa: **sem entrada**; consulta incompleta: **a conferir**. Status de retorno 64/65 requerem confirmação em caso real do SPX.
+
+Nenhuma mudança em quantidade, status, filtros, colagem de LTs, colunas de cópia nem na pesquisa de TOs.
+
+ZIP de instalação versionado: `https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.1.9.zip`. Atualizar a pasta da extensão no Chrome e recarregar a aba SPX.

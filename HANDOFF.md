@@ -106,3 +106,8 @@ A tentativa inicial de criar ZIP binário com o conector GitHub falhou na integr
 ## 27/12/2026 — suspeita de data incorreta na LT0QCN02Q9CA1
 
 Na v0.1.8, LT0QCN02Q9CA1 com 4866 BRs aparece com data 20/12/2026, mas linhas mostradas do SPX têm `Tempo de transporte LH = -`. Inspeção `ingestPage` mostra que a data é o **mínimo `lh_transported_time` não nulo de todas as páginas da LT**, não data de recebimento. Screenshot mostra só uma amostra; não prova que todos 4866 estão sem timestamp. Nenhum contador de registros com data existente na v0.1.8; é necessário evidenciar qual status/linha gerou essa data, validar com resposta real e rotular corretamente. Não mudar código ainda. Consulte PROJECT_CONTEXT.md.
+
+
+## 27/12/2026 — correção data LH em v0.1.9
+
+LT0QCN02Q9CA1 mostrava 20/12 na v0.1.8 apesar da coluna Tempo de transporte LH vazia e maioria dos BRs em LMHub_LHArrived (880). Antigo `ingestPage` aceitava timestamp em qualquer status. Agora só considera 15/36/64/65, exclui 880/desconhecidos. Sem timestamp elegível, `sem entrada`; pesquisa incompleta, `a conferir`. Contadores agregados de data sem guardar BR. 15 checks locais passaram (inclui 4866 itens e situação com data residual em status desconhecido). TO antigo intacto; validar caso em SPX. ZIP versionado pela branch v0.1.9.

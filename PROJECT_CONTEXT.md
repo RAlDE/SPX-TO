@@ -1,3 +1,19 @@
+## 27/12/2026 — SPX-TO v0.1.9: somente transporte LH pode definir data da LT
+
+**Caso real apresentado pelo operador:** LT `LT0QCN02Q9CA1` com 4866 BRs; status `LMHub_LHArrived (880)` para 4858 e status não identificado para 8; coluna `Tempo de transporte LH` com hífen nos itens visíveis. A v0.1.8 exibia **20/12/2026**. O operador informou que essa LT ainda não foi recebida e reforçou que **data deve seguir o campo Tempo de transporte LH**, caso contrário `sem entrada`.
+
+**Causa do comportamento antigo:** `ingestPage` tomava o menor `lh_transported_time` não vazio sem verificar o status operacional. Isso pode usar um horário residual de BR de chegada (880) ou status desconhecido como se fosse a data de transporte da LT. Não temos acesso ao SPX autenticado para confirmar qual BR específico gerou a data.
+
+**Regra v0.1.9:** manter exclusivamente tempos válidos de registros cujo `tracking_status` esteja em estado de transporte LH **15 (SOC_LHTransporting), 36 (SOC_LHTransported), 64/65 (transporte LH de retorno, provenientes de mapeamento de referência)**. Não estabelecer data por registros de `880 LMHub_LHArrived` ou códigos desconhecidos, mesmo que tragam `lh_transported_time` não nulo. A data da LT é o mínimo entre registros de transporte elegíveis; se nenhum registro elegível tiver horário após leitura de todas as páginas => `sem entrada`; se leitura incompleta => `a conferir`. Contadores agregados `validLHTimeCount` e `ignoredOtherStatusTimeCount`, sem guardar BRs.
+
+**Atenção:** esta é uma regra conservadora para não atribuir datas de outros estados. Uma LT com data legítima registrada em um status não identificado ficará `sem entrada` até mapear o status. A interpretação dos códigos de retorno 64/65 precisa de validação em caso real.
+
+**Preservado:** todos os endpoints, paginação, quantidades `data.total`, total/status por LT, pesquisa em massa, filtros, exportação de status em colunas, interface, TOs→BRs, permissão/extensão. Nenhuma escrita no SPX.
+
+**Testes locais:** 15 testes de regressão passaram, incluindo simulação de 4866 BRs (4858 com 880 e 8 com status 885, um timestamp residual de 20/12), resultado `sem entrada`; transporte 36 válido preserva data, status/quantidade inalterados, retorno, consulta parcial, dados sem BR persistido. **Teste real SPX da v0.1.9 pendente**.
+
+**Pacote:** criar branch `v0.1.9` com `manifest.version=0.1.9`; ZIP oficial versionado gerado pelo GitHub em `https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.1.9.zip` para evitar ZIP binário manual (a v0.1.8 teve problema com isso).
+
 ## 27/12/2026 — investigação: LT0QCN02Q9CA1 exibe data mas página SPX mostra hífens
 
 **Evidência enviada pelo operador:** screenshot da v0.1.8 mostrando a LT **LT0QCN02Q9CA1**, **4866 BRs**, **Data: 20/12/2026**, status **LMHub_LHArrived: 4858** e **Status não identificado: 8**. Na página `#/lmRouteCollectionPool`, filtro **LH ID** da mesma LT está selecionado; as linhas visíveis da coluna **Tempo de transporte LH** mostram `-`.
