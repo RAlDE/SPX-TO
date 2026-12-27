@@ -74,3 +74,8 @@ A resposta JSON filtrada do SPX prova: POST `/spx_delivery/admin/delivery/route/
 ## 27/12/2026 — a fonte dos códigos LT foi identificada no filtro LH ID
 
 Nova captura comprova POST `/api/spx/lmroute/adminapi/collection_pool/get_distinct_lh_id` HTTP 200, resposta `retcode:0` com `data.list` de strings `LT...`; isso alimenta as opções do seletor de LH ID. Continua comprovada consulta direta `list/v2` com `lh_id_list` e `data.total` específico da LT. **Pendências:** Payload exato da API de LTs distintas e se ela retorna a lista completa; data e distribuição de status de toda LT não podem ser deduzidas da página 1. Próximo print só aba Payload e final de Response, nunca Request Headers/Cookie. Não mexer no código v0.1.6 até validar. Nome de pacote sempre versionado. Detalhes no PROJECT_CONTEXT.md.
+
+
+## 27/12/2026 — Payload de get_distinct_lh_id comprovado
+
+Print da requisição com filtro nativo aberto: `POST /api/spx/lmroute/adminapi/collection_pool/get_distinct_lh_id` usa corpo **`{"count":50}`** e não tem `pageno`, `offset` ou `keyword` visíveis. API entrega `data.list` com LTs, mas **ainda não comprova lista completa**. Próximo passo: verificar tamanho e fim da resposta, campos de paginação; testar se digitação no filtro altera payload/opções. Não implementar lista incompleta como “todas as LTs”. O endpoint `list/v2` com `lh_id_list` já foi validado para quantidade (332 no exemplo), mas data e status globais seguem pendentes. Nenhuma alteração funcional (v0.1.6).
