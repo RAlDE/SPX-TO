@@ -1,3 +1,16 @@
+## 27/12/2026 — página 6 real: 24 BRs, LT única, status 36 e horário LH
+
+**Evidência enviada:** prints do DevTools da página `#/lmRouteCollectionPool` e arquivo `Texto colado(8).txt` com resposta JSON da consulta `POST /spx_delivery/admin/delivery/route/collection_pool/list/v2`, payload visível `pageno:6, count:24`, dez filtros de dimensão em `-1`. **Não registrar BRs, cookies, tokens ou cabeçalhos sensíveis.**
+
+**Apuração local do JSON completo (sem reproduzir dados pessoais):** `retcode:0`, `data.total:45595`, `data.list.length:24`, **24 BRs únicos**, todos na LT **`LT0QCQ02QBUO1`**, status numérico `tracking_status:36` em todos, `destination_station_id:5459`. Na tela SPX, esses pedidos aparecem com status **`SOC_LHTransported`**, logo **36 → SOC_LHTransported** foi confirmado, complementando o mapeamento anterior 15 → SOC_LHTransporting. `lh_transported_time` tem valores positivos; o menor dentre os 24 foi `1798336510` = **26/12/2026 22:55:10** em America/Sao_Paulo; o maior `1798336637` = 26/12/2026 22:57:17. Esse é o **primeiro horário desta página**, não prova ser o primeiro horário de toda a LT nas outras páginas.
+
+**Escala atual observada:** na captura, 45.595 BRs no conjunto não filtrado por LT. Com `count:24`, são `ceil(45595/24)=1900` páginas; o total é dinâmico. Esse número é global, **não a quantidade da LT**, que pode continuar em outras páginas. A varredura manual de páginas sem snapshot não garante quantidade global estável.
+
+**Ponto ainda não comprovado:** a requisição enviada não contém filtro explícito por LH ID; portanto a evidência **não permite ainda** obter diretamente `data.total` de uma LT individual, nem descobrir a lista completa de LTs sem varrer tudo. O filtro nativo `LH ID` aparece na página, mas o parâmetro exato e o comportamento ao selecionar uma LT não foram capturados.
+
+**Teste mínimo necessário:** escolher uma LT específica no campo `LH ID`, clicar `Pesquisar`, então fotografar somente `Network → v2 → Payload` e `Response → data.total`, **sem Headers/Cookie/credenciais**. Alternativamente inspecionar a chamada que popula as opções do filtro LH ID, para descobrir como listar as LTs. Validar que `data.total` filtrado refere-se a BRs da LT e que data/status estejam disponíveis. Objetivo final do operador: somente **LT | Quantidade | Data inicial LH | Status**, filtro de status e copiar, sem listas/histórico BR; conservar função antiga TO→BR. **Nenhuma implementação funcional nova nesta investigação**; versão em main segue `0.1.6`.
+
+
 ## 23/12/2026 — redefinição do fluxo LT: consulta direta e atualizada por LH ID
 
 **Contexto:** operador testou v0.1.6 em `#/lmRouteCollectionPool` e a coleta por página parou em **278/982 páginas** porque o total do SPX variou durante a leitura. A tela da extensão exibia quantidades parciais (ex. 5.237 BRs em LT específica) e guardava listas expansíveis de BRs, que o usuário **não quer**.
