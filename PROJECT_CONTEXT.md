@@ -1,3 +1,16 @@
+## 27/12/2026 — endpoint confirmado para descobrir LTs distintas (get_distinct_lh_id)
+
+**Capturas de rede enviadas pelo operador:** página `#/lmRouteCollectionPool` com filtro nativo `LH ID` aberto, requisição `get_distinct_lh_id` selecionada em `Network → Headers → General` e `Response`.
+
+- **Request URL exata:** `https://spx.shopee.com.br/api/spx/lmroute/adminapi/collection_pool/get_distinct_lh_id`
+- **Método:** `POST`; **HTTP 200 OK**.
+- **Estrutura da resposta:** JSON com `retcode:0`, `message:"ok. RequestID ..."` e `data.list`, array de strings com códigos `LT...`. A lista de opções do filtro `LH ID` mostra os mesmos códigos. Não reproduzir os RequestIDs nem credenciais em arquivos.
+- **Ainda não conferidos:** o `Payload` desse POST, eventual `station_id`, filtros/critério da descoberta, limites/paginação, e se `data.list` contém **todas** as LTs ou só opções limitadas. A resposta visualizada não prova completude da listagem (mesmo sem paginação aparente).
+- **Integração futura planejada:** (1) consultar `get_distinct_lh_id` com o Payload **exato** observado no DevTools e validar resposta; (2) para cada LT conhecida, consultar `POST /spx_delivery/admin/delivery/route/collection_pool/list/v2` com filtro `lh_id_list:"LT..."` para obter `data.total` atual; (3) determinar primeira data `lh_transported_time` e distribuição completa dos status por mecanismo verificado (se a resposta filtrada possui várias páginas, página 1 não prova o mínimo global nem todos os status); (4) mostrar somente **LT | Quantidade | Data | Status**, filtro de status e cópia, sem persistir BRs. Fazer requisições com controle de volume e limites, sem burlar regras do SPX.
+- **Próxima captura necessária:** selecionando `get_distinct_lh_id`, enviar APENAS `Network → Payload` (mesmo que o corpo seja `{}`) e, se possível, o fim de `Response → data` para verificar `total`, `has_more`, `page` ou ausência deles. **Não enviar Request Headers nem Cookie.**
+- **Estado do repositório:** código/manifest **v0.1.6 intactos**; investigação registrada apenas em documentação. Próximo ZIP deve ter nome `SPX-TO-vX.Y.Z.zip`, nunca arquivo sem versão.
+
+
 ## 27/12/2026 — FILTRO LT COMPROVADO: `lh_id_list` e `data.total=332`
 
 **Evidência enviada pelo usuário:** capturas DevTools de `#/lmRouteCollectionPool`, vídeo `20261227-1152-07.6361122.mp4` (~26s) e JSON `Texto colado(10).txt`, todos do teste com filtro **LH ID** selecionado. Sem armazenar no repositório nomes/identificadores pessoais, cookies, tokens ou BRs individuais.
