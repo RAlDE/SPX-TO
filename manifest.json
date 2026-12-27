@@ -1,8 +1,8 @@
 {
   "manifest_version": 3,
   "name": "BR/TOs – SPX",
-  "version": "0.1.7",
-  "description": "Consulta TOs e LTs, somente LT, quantidade atual, data e status.",
+  "version": "0.1.8",
+  "description": "Consulta TOs e LTs em massa, com data sem hora, status nomeados e cópia em colunas.",
   "permissions": [
     "activeTab",
     "scripting"

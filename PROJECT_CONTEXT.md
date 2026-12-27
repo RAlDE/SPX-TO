@@ -1,3 +1,17 @@
+## 27/12/2026 — SPX-TO v0.1.8, múltiplas LTs coladas, status em colunas e data sem hora
+
+**Pedido do operador, validado com screenshot real v0.1.7:** preservar consulta `TOs → BRs` e melhorar somente aba `LTs da roteirização`. A tela anterior já havia encontrado **43/43 LTs com data e status conferidos**, em 904 páginas por LT; o usuário deseja **colar lista de várias LTs** para consulta em massa, **mostrar os nomes dos status em vez dos códigos**, **data DD/MM/AAAA sem horário**, **data ausente/zero = `sem entrada`**, e, na cópia TSV, **cada status em uma coluna própria**, não concatenado.
+
+**Mudanças:** input `lt-input` permite colar LTs separadas por linhas, vírgulas, espaços ou misturadas com texto, extração por regex `LT...` e deduplicação. Com campo vazio, mantém descoberta automática pelo endpoint oficial `get_distinct_lh_id` (count 50); com lista, consulta **somente as LTs coladas**, sem descoberta e sem validação de alteração da lista global. Aceita até 500 por consulta (erro explícito se passar, sem truncamento). A consulta continua usando `lh_id_list`, `data.total`, e verificação paginada para primeira data/status global. Nenhuma lista de BR retida após a consulta.
+
+**Nomes de status:** 15 `SOC_LHTransporting`, 36 `SOC_LHTransported`, 880 `LMHub_LHArrived` (observados nas capturas do SPX); 1 `LMHub_Received`, 64 `Return_SOC_LHTransport`, 65 `Return_SOC_LHTransported` são mapeamentos de referência externa de status de pedido (conferir em SPX real, pois `order_status` e `tracking_status` podem diferir). **885 e outros desconhecidos NÃO recebem tradução inventada**: texto `Status não identificado` sem código na interface/cópia; contagem preservada separadamente por código subjacente. Fonte para mapeamento secundário: `Charles787205/IntAuditApp`, `app/api/shopee/update-parcels/route.ts` (GitHub); não tratar como prova oficial de status 64/65 nesta tela.
+
+**Data:** utilizar o menor `lh_transported_time` de BRs da LT; `formatLTTransportTime().split(' ')[0]` retira hora. Data validada ausente mostra `sem entrada`; consulta parcial continua `a conferir` para não confundir falta de evidência com ausência real.
+
+**Cópia:** colunas tabuladas, sem cabeçalho, por LT: `LT\tQuantidade\tData\tStatus 1: contagem\tStatus 2: contagem\t...` com status em ordem decrescente de quantidade, com nomes (sem códigos). Filtros de LT e status refletem a cópia. A tela mostra cada status em linha separada. **Sem quebrar TOs → BRs**. Módulo/manifest versão `0.1.8`. ZIP obrigatório `SPX-TO-v0.1.8.zip`.
+
+**Limitação consciente:** a API de roteirização fornece status numericamente; não há prova do nome de todos os códigos (ex.: 885). Para esses, não afirmar nome desconhecido como real. É necessário inspecionar a tabela/lista de códigos oficial do SPX para completar o mapeamento. Testes locais de interface/formatação/dedup e consulta mock realizados; validar operação no SPX real.
+
 ## 27/12/2026 — v0.1.7: descoberta de LTs e quantidades atuais por LT
 
 **Nova evidência:** `POST /api/spx/lmroute/adminapi/collection_pool/get_distinct_lh_id` com `{"count":50}` respondeu `data.list` com **43 códigos LT únicos**, sem paginação nem indicação de total no JSON. 43<50 é evidência de que a lista não atingiu o limite solicitado, mas não prova exaustividade global. A consulta filtrada `POST /spx_delivery/admin/delivery/route/collection_pool/list/v2` com `lh_id_list:"LT0QCQ02QBUO1"` já confirmou `data.total:332` naquele momento.

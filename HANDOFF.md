@@ -91,3 +91,8 @@ Print da requisição com filtro nativo aberto: `POST /api/spx/lmroute/adminapi/
 
 **Compatibilidade:** `TOs → BRs` original, `abrir.js`, manifesto Manifest V3, tema preto/laranja e arraste permanecem. Nova versão local 0.1.7; ZIP sempre `SPX-TO-v0.1.7.zip`. Testes JS locais e simulações de API realizados; **validação real SPX pendente**.
 
+
+
+## 27/12/2026 — v0.1.8 status nomeado / colunas TSV / data sem hora / LTs em massa
+
+Implementado na aba LT: textarea de múltiplas LTs deduplicadas (vazio = descoberta automática, preenchido = apenas LTs coladas); até 500 códigos, sem truncar. Data mostrada/copied DD/MM/AAAA sem hora; se grupo conferido sem data, `sem entrada`; se não conferido, `a conferir`. Status por nome (15,36,880 confirmados; 1,64,65 referência externa sujeita a validação) e desconhecidos sem código, `Status não identificado`. Cada status em coluna TAB separada na cópia, e uma linha por status no painel. Filtros preservados e consulta TO→BR original não modificada. ZIP: **SPX-TO-v0.1.8.zip**. Requer teste SPX real, especialmente nome dos códigos não mapeados.

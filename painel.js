@@ -1,4 +1,4 @@
-// SPX-TO-MODULE:0.1.7
+// SPX-TO-MODULE:0.1.8
 (() => {
   if (location.origin !== 'https://spx.shopee.com.br') return;
   const existing = document.getElementById('spx-br-to-panel');
@@ -61,10 +61,14 @@
       #lt-results .lt-summary-row span{margin:0;color:#d1d5db;font-size:12px}
       #lt-results .lt-summary-row .lt-time{color:#ffbf91}
       #lt-results .lt-summary-row .lt-pending{color:#ffb199}
+      #lt-results .lt-summary-row .lt-status-label{color:#e7d3c3}
+      #lt-input{width:auto;min-height:56px;max-height:12vh;margin:4px 14px 8px;resize:vertical;background:#080808;border:1px solid #454545;border-radius:8px;color:#fafafa;padding:9px;font:12px/1.35 monospace}
+      #lt-mode .lt-input-label{margin:7px 14px 0;font-size:12px}
+      #lt-mode .hint{line-height:1.4}
       #lt-progress{padding:7px 14px;color:#ffbf91;font-size:12px;display:block}
     </style>
     <section aria-label="BRs por TO">
-      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.7</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
+      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.8</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
       <nav id="mode-tabs" aria-label="Consultas disponíveis"><button id="tab-to" aria-pressed="true">TOs → BRs</button><button id="tab-lt" aria-pressed="false">LTs da roteirização</button></nav>
       <label for="input">Números das TOs</label>
       <textarea id="input" rows="3" placeholder="Cole uma ou mais TOs"></textarea>
@@ -72,7 +76,9 @@
       <output role="status"></output>
       <footer></footer><main></main>
       <div id="lt-mode" aria-label="LTs da roteirização">
-        <div class="hint">Consulta LTs diretamente no SPX. Somente LT, quantidade, primeira data LH e status, sem listar ou guardar BRs.</div>
+        <div class="hint">Pesquise todas as LTs disponíveis ou cole uma lista para consultar somente as escolhidas. Exibe LT, quantidade, data e status, sem guardar BRs.</div>
+        <label class="lt-input-label" for="lt-input">Cole várias LTs (opcional; vazio pesquisa todas)</label>
+        <textarea id="lt-input" rows="3" placeholder="LT0QCN02Q7CZ1&#10;LT0QCN02Q7MO1&#10;LT0QCQ02QBUO1"></textarea>
         <nav><button id="lt-search">Pesquisar LTs</button><button id="lt-stop" disabled>Parar</button><button id="lt-copy" disabled>Copiar LTs</button></nav>
         <input id="lt-filter" type="search" placeholder="Filtrar código de LT nos resultados" aria-label="Filtrar LT" />
         <label for="lt-status">Filtrar status dos BRs</label>
@@ -204,7 +210,7 @@
     min_height:-1,max_height:-1,min_weight:-1,max_weight:-1,
     min_any_dimension:-1,max_any_dimension:-1};
   const ltUI={tabTO:find('#tab-to'),tabLT:find('#tab-lt'),mode:find('#lt-mode'),
-    search:find('#lt-search'),stop:find('#lt-stop'),copy:find('#lt-copy'),
+    input:find('#lt-input'),search:find('#lt-search'),stop:find('#lt-stop'),copy:find('#lt-copy'),
     filter:find('#lt-filter'),status:find('#lt-status'),feedback:find('#lt-feedback'),
     progress:find('#lt-progress'),results:find('#lt-results')};
   const toContent=[...find('section').children].filter(el=>el!==find('header')&&
@@ -219,7 +225,24 @@
   ltUI.tabTO.onclick=()=>setMode('to');
   ltUI.tabLT.onclick=()=>setMode('lt');
   const normalizeLT=v=>String(v??'').trim().toUpperCase();
-  const statusLabel=s=>({'15':'SOC_LHTransporting','36':'SOC_LHTransported'})[s]||'Código '+s;
+  // Rótulos observados nas telas SPX (15/36/880), e mapeamentos públicos
+  // de order_status (1/64/65). Para códigos desconhecidos, NÃO inventar nome.
+  const STATUS_NAMES=Object.freeze({
+    '1':'LMHub_Received',
+    '15':'SOC_LHTransporting',
+    '36':'SOC_LHTransported',
+    '64':'Return_SOC_LHTransport',
+    '65':'Return_SOC_LHTransported',
+    '880':'LMHub_LHArrived'
+  });
+  const statusLabel=s=>STATUS_NAMES[String(s)]||'Status não identificado';
+  // Aceita colagem por linha, espaços, vírgulas ou texto copiado do SPX.
+  // Remove LTs repetidas; rejeita textos inválidos sem disparar busca global.
+  function parseLTInput(text){
+    const found=String(text||'').toUpperCase().match(/\bLT[A-Z0-9]+\b/g)||[];
+    return [...new Set(found)];
+  }
+  const LT_INPUT_LIMIT=500;
   // Menor tempo válido na coluna Tempo de transporte LH entre os BRs da LT.
   // Suporta Unix em segundos/milissegundos e os formatos textuais do SPX.
   function parseLHTransportTime(value) {
@@ -306,11 +329,14 @@
       .filter(x=>x.q!==null&&(!status||x.q>0))
       .sort((a,b)=>b.q-a.q||a.g.code.localeCompare(b.g.code));
   }
-  function statusSummary(g,code=''){
-    if(!g.checked)return 'Não conferido';
+  function statusColumns(g,code=''){
+    if(!g.checked)return ['Não conferido'];
     const entries=code?[[code,g.counts.get(code)||0]]:
       [...g.counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
-    return entries.filter(x=>x[1]>0).map(([s,n])=>statusLabel(s)+': '+n).join(' | ')||'—';
+    return entries.filter(x=>x[1]>0).map(([s,n])=>statusLabel(s)+': '+n);
+  }
+  function ltDate(g){
+    return !g.checked?'a conferir':(g.date?formatLTTransportTime(g.date).split(' ')[0]:'sem entrada');
   }
   function refreshStatus(){
     const chosen=ltUI.status.value,found=new Set();
@@ -332,9 +358,14 @@
       const qty=document.createElement('span');
       qty.textContent='Quantidade: '+q+' BRs'+(ltUI.status.value?' (de '+g.total+' no total)':'');
       const date=document.createElement('span');date.className='lt-time';
-      date.textContent='Data: '+(g.checked?formatLTTransportTime(g.date):'— (a conferir)');
-      const status=document.createElement('span');status.textContent='Status: '+statusSummary(g,ltUI.status.value);
-      row.append(strong,qty,date,status);
+      date.textContent='Data: '+ltDate(g);
+      row.append(strong,qty,date);
+      for(const value of statusColumns(g,ltUI.status.value)){
+        const status=document.createElement('span');
+        status.className='lt-status-label';
+        status.textContent='Status: '+value;
+        row.append(status);
+      }
       if(!g.checked){
         const warning=document.createElement('span');warning.className='lt-pending';
         warning.textContent=g.issue?'Parcial: '+g.issue:'Verificando data e status...';
@@ -356,14 +387,15 @@
   ltUI.filter.oninput=renderLT;
   ltUI.status.onchange=renderLT;
   ltUI.copy.onclick=async()=>{
+    // LT, quantidade, data e UMA COLUNA POR STATUS existente na LT.
+    // Ex.: LT... TAB 123 TAB 23/12/2026 TAB SOC_LHTransported: 100 TAB LMHub_LHArrived: 23
     const text=viewGroups().map(({g,q})=>[
-      g.code,q,g.checked?formatLTTransportTime(g.date):'—',
-      statusSummary(g,ltUI.status.value)
+      g.code,q,ltDate(g),...statusColumns(g,ltUI.status.value)
     ].join('\t')).join('\n');
     if(!text)return;
     try{
       await navigator.clipboard.writeText(text);
-      ltUI.feedback.textContent='LT, Quantidade, Data e Status copiados.'+
+      ltUI.feedback.textContent='Copiado: LT, Quantidade, Data e cada Status em coluna separada.'+
         (ltData.complete?'':' Existem resultados não conferidos.');
     }catch{ltUI.feedback.textContent='Cópia bloqueada pelo navegador.';}
   };
@@ -421,15 +453,34 @@
   }
   async function scanLTs(){
     if(ltData.running)return;
+    const rawInput=ltUI.input.value.trim();
+    const manualCodes=parseLTInput(rawInput);
+    if(rawInput&&!manualCodes.length){
+      ltUI.feedback.textContent='Nenhuma LT válida encontrada no texto colado.';
+      return;
+    }
+    if(manualCodes.length>LT_INPUT_LIMIT){
+      ltUI.feedback.textContent='Limite de '+LT_INPUT_LIMIT+' LTs por consulta; divida a lista.';
+      return;
+    }
+    const manuallySelected=manualCodes.length>0;
     const state=newLTState();ltData=state;state.running=true;
     state.controller=new AbortController();
     const signal=state.controller.signal;
     ltUI.search.disabled=true;ltUI.stop.disabled=false;ltUI.copy.disabled=true;
+    ltUI.input.disabled=true;
     ltUI.results.replaceChildren();
-    ltUI.feedback.textContent='Descobrindo LTs no SPX...';
+    ltUI.feedback.textContent=manuallySelected?
+      'Consultando '+manualCodes.length+' LTs coladas...':'Descobrindo LTs no SPX...';
     try{
-      const discovered=await discoverLTs(signal);
-      state.codes=discovered.codes;state.listLimited=discovered.limited;
+      if(manuallySelected){
+        state.codes=manualCodes;
+        state.listLimited=false;
+      }else{
+        const discovered=await discoverLTs(signal);
+        state.codes=discovered.codes;
+        state.listLimited=discovered.limited;
+      }
       for(const c of state.codes)state.groups.set(c,makeGroup(c));
       progressLT();
       ltUI.feedback.textContent=state.codes.length+' LTs encontradas. Consultando quantidades atuais...';
@@ -466,7 +517,7 @@
           }
         },signal);
       }
-      if(!signal.aborted){
+      if(!signal.aborted&&!manuallySelected){
         try{
           const finalList=await discoverLTs(signal);
           state.listChanged=finalList.codes.slice().sort().join('|')!==
@@ -480,6 +531,7 @@
     }finally{
       for(const g of state.groups.values())clearHashes(g);
       state.running=false;ltUI.search.disabled=false;ltUI.stop.disabled=true;
+      ltUI.input.disabled=false;
       refreshStatus();renderLT();progressLT();
       const ok=[...state.groups.values()].filter(g=>g.checked).length;
       ltUI.feedback.textContent=state.complete
