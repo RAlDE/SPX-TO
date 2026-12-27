@@ -1,13 +1,28 @@
-// SPX-TO-MODULE:0.1.9
+// SPX-TO-MODULE:0.2.0
 (() => {
   if (location.origin !== 'https://spx.shopee.com.br') return;
+  const panelVersion = '0.2.0';
   const existing = document.getElementById('spx-br-to-panel');
   if (existing) {
-    existing.hidden = !existing.hidden;
-    return;
+    if (existing.dataset.spxToVersion === panelVersion) {
+      existing.hidden = !existing.hidden;
+      return;
+    }
+    const busy = existing.shadowRoot?.querySelector('#search')?.disabled ||
+      existing.shadowRoot?.querySelector('#lt-search')?.disabled;
+    if (busy) {
+      existing.hidden = false;
+      const message = existing.shadowRoot?.querySelector('#lt-feedback') ||
+        existing.shadowRoot?.querySelector('output');
+      if (message) message.textContent =
+        'Nova versão disponível. Conclua ou pare a pesquisa antes de atualizar.';
+      return;
+    }
+    existing.remove();
   }
   const host = document.createElement('div');
   host.id = 'spx-br-to-panel';
+  host.dataset.spxToVersion = panelVersion;
   const root = host.attachShadow({mode:'open'});
   root.innerHTML = `
     <style>
@@ -68,7 +83,7 @@
       #lt-progress{padding:7px 14px;color:#ffbf91;font-size:12px;display:block}
     </style>
     <section aria-label="BRs por TO">
-      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.9</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
+      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.2.0</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
       <nav id="mode-tabs" aria-label="Consultas disponíveis"><button id="tab-to" aria-pressed="true">TOs → BRs</button><button id="tab-lt" aria-pressed="false">LTs da roteirização</button></nav>
       <label for="input">Números das TOs</label>
       <textarea id="input" rows="3" placeholder="Cole uma ou mais TOs"></textarea>

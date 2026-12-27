@@ -1,3 +1,15 @@
+## 27/12/2026 — v0.2.0 GitHub direto, SEM processos de outras extensões
+
+**Instrução obrigatória do usuário:** não colocar nada dos processos das outras extensões no SPX-TO. A nova implementação é totalmente própria, em `RAlDE/SPX-TO`, e só altera atualização/abertura do seu painel. Nenhum endpoint de outro projeto, cópia de módulos, import, autorização ou regra de negócio adicional.
+
+**Problema:** v0.1.9 usava `chrome.scripting.executeScript(files:['painel.js'])`, executando arquivo instalado localmente; cada atualização exigia substituir pasta/ZIP. **Solução v0.2.0:** carregador próprio `abrir.js` usa `chrome.userScripts.execute` (MAIN, tab SPX) após ler **somente** `https://raw.githubusercontent.com/RAlDE/SPX-TO/main/catalog.json` e `painel.js`. Valida schema, versão e URL exata e desabilita cache. Não executa fora de SPX, nem pega código de outras extensões. Manifesto com permissão `userScripts`, `activeTab`, host_permissions restritas SPX/GitHub e versão Chrome >=135. Para Chrome moderno, usuário ativa `Permitir scripts de usuário` uma única vez nos detalhes.
+
+**Abertura:** segue pelo clique no ícone. Se o painel for da mesma versão, apenas alterna ocultar/mostrar. Se nova versão, substitui a caixa quando nenhuma consulta estiver ativa; se estiver pesquisando, pede para concluir/parar sem destruir resultados. As funções centrais TO/LT e endpoints ficaram **byte a byte iguais à v0.1.9** (comparação textual e testes). Marcador e cabeçalho passaram a 0.2.0.
+
+**Pacote de bootstrap:** branch `v0.2.0`, ZIP automático do GitHub versionado `https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.2.0.zip`, para instalar **só uma vez**; futuras atualizações do painel são `painel.js` + `catalog.json` no mesmo commit, sem ZIP. Mudanças no próprio carregador/manifesto são exceção e exigem reinstalação.
+
+**Teste local:** 16 verificações JS e rede simulada, com download dos dois arquivos, injeção MAIN, versão/origem exata, rejeição de sites externos, falha de GitHub, permissão, interface busy, e isolamento completo de funções TO/LT. Teste no Chrome/SPX real pendente.
+
 ## 27/12/2026 — SPX-TO v0.1.9: somente transporte LH pode definir data da LT
 
 **Caso real apresentado pelo operador:** LT `LT0QCN02Q9CA1` com 4866 BRs; status `LMHub_LHArrived (880)` para 4858 e status não identificado para 8; coluna `Tempo de transporte LH` com hífen nos itens visíveis. A v0.1.8 exibia **20/12/2026**. O operador informou que essa LT ainda não foi recebida e reforçou que **data deve seguir o campo Tempo de transporte LH**, caso contrário `sem entrada`.

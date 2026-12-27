@@ -1,0 +1,19 @@
+{
+  "schemaVersion": 1,
+  "name": "SPX-TO",
+  "owner": "RAlDE",
+  "modules": [
+    {
+      "id": "spx-to",
+      "name": "BR/TOs - SPX",
+      "enabled": true,
+      "version": "0.2.0",
+      "matches": [
+        "https://spx.shopee.com.br/*"
+      ],
+      "scripts": [
+        "https://raw.githubusercontent.com/RAlDE/SPX-TO/main/painel.js"
+      ]
+    }
+  ]
+}

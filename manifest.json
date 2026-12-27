@@ -1,11 +1,11 @@
 {
   "manifest_version": 3,
   "name": "BR/TOs – SPX",
-  "version": "0.1.9",
-  "description": "Consulta TOs e LTs em massa, com data sem hora, status nomeados e cópia em colunas.",
+  "version": "0.2.0",
+  "description": "Painel BR/TOs e LTs, atualizado diretamente pelo GitHub ao clicar no ícone.",
   "permissions": [
     "activeTab",
-    "scripting"
+    "userScripts"
   ],
   "background": {
     "service_worker": "abrir.js"
@@ -16,5 +16,10 @@
   "action": {
     "default_title": "BR/TOs · Abrir no SPX",
     "default_icon": "to.png"
-  }
+  },
+  "minimum_chrome_version": "135",
+  "host_permissions": [
+    "https://spx.shopee.com.br/*",
+    "https://raw.githubusercontent.com/RAlDE/SPX-TO/*"
+  ]
 }

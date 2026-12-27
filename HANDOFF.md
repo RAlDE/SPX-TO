@@ -111,3 +111,8 @@ Na v0.1.8, LT0QCN02Q9CA1 com 4866 BRs aparece com data 20/12/2026, mas linhas mo
 ## 27/12/2026 — correção data LH em v0.1.9
 
 LT0QCN02Q9CA1 mostrava 20/12 na v0.1.8 apesar da coluna Tempo de transporte LH vazia e maioria dos BRs em LMHub_LHArrived (880). Antigo `ingestPage` aceitava timestamp em qualquer status. Agora só considera 15/36/64/65, exclui 880/desconhecidos. Sem timestamp elegível, `sem entrada`; pesquisa incompleta, `a conferir`. Contadores agregados de data sem guardar BR. 15 checks locais passaram (inclui 4866 itens e situação com data residual em status desconhecido). TO antigo intacto; validar caso em SPX. ZIP versionado pela branch v0.1.9.
+
+
+## 27/12/2026 — v0.2.0, atualizar direto do GitHub sem misturar extensões
+
+Usuário proibiu trazer processos de outras extensões. Feita implementação PRÓPRIA do SPX-TO: loader `abrir.js` lê exclusivamente `SPX-TO/main/catalog.json` + `painel.js` ao clicar e executa via `chrome.userScripts.execute(world:'MAIN')`. Manifesto v0.2.0 com userScripts, activeTab e host permissions exatas SPX + GitHub. Painel v0.2.0 só altera guard de versionamento, sem modificar qualquer linha de lógica TO/LT. Uma instalação inicial via branch `v0.2.0`; atualizações de painel vêm depois diretamente da main. Testes locais 16; validar SPX real. Manter isolado. 
