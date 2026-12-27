@@ -79,3 +79,15 @@ Nova captura comprova POST `/api/spx/lmroute/adminapi/collection_pool/get_distin
 ## 27/12/2026 — Payload de get_distinct_lh_id comprovado
 
 Print da requisição com filtro nativo aberto: `POST /api/spx/lmroute/adminapi/collection_pool/get_distinct_lh_id` usa corpo **`{"count":50}`** e não tem `pageno`, `offset` ou `keyword` visíveis. API entrega `data.list` com LTs, mas **ainda não comprova lista completa**. Próximo passo: verificar tamanho e fim da resposta, campos de paginação; testar se digitação no filtro altera payload/opções. Não implementar lista incompleta como “todas as LTs”. O endpoint `list/v2` com `lh_id_list` já foi validado para quantidade (332 no exemplo), mas data e status globais seguem pendentes. Nenhuma alteração funcional (v0.1.6).
+
+
+## 27/12/2026 — v0.1.7, descoberta de 43 LTs, quantidade por filtro direto
+
+## 27/12/2026 — v0.1.7: descoberta de LTs e quantidades atuais por LT
+
+**Nova evidência:** `POST /api/spx/lmroute/adminapi/collection_pool/get_distinct_lh_id` com `{"count":50}` respondeu `data.list` com **43 códigos LT únicos**, sem paginação nem indicação de total no JSON. 43<50 é evidência de que a lista não atingiu o limite solicitado, mas não prova exaustividade global. A consulta filtrada `POST /spx_delivery/admin/delivery/route/collection_pool/list/v2` com `lh_id_list:"LT0QCQ02QBUO1"` já confirmou `data.total:332` naquele momento.
+
+**Implementação:** fluxo da aba LT agora usa primeiro a API de descoberta e depois **uma consulta página 1 por LT** para obter quantidade `data.total` atual. Só para confirmar o primeiro `lh_transported_time` e a distribuição exata dos status, consulta as páginas adicionais **daquela LT**, não as 1900 páginas gerais. Status 15=SOC_LHTransporting e 36=SOC_LHTransported; outros aparecem com código. Data e status de LT incompleta são exibidos como não conferidos, sem inventar valores. Exibe/copiar somente **LT, Quantidade, Data, Status** com filtros; nunca cria listas ou cópias de BRs na aba LT. Um mapa de hashes de BR existe só durante a verificação de cada LT e é descartado depois/parada, para detectar sobreposições; nenhum BR é persistido. LT total que muda na paginação fica parcial. Se 50 opções ou lista alterada, conclusão global fica parcial. Máximo 2500 páginas por LT, 2 workers e pausa, respeito a HTTP403/429.
+
+**Compatibilidade:** `TOs → BRs` original, `abrir.js`, manifesto Manifest V3, tema preto/laranja e arraste permanecem. Nova versão local 0.1.7; ZIP sempre `SPX-TO-v0.1.7.zip`. Testes JS locais e simulações de API realizados; **validação real SPX pendente**.
+

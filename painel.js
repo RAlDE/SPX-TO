@@ -1,4 +1,4 @@
-// SPX-TO-MODULE:0.1.6
+// SPX-TO-MODULE:0.1.7
 (() => {
   if (location.origin !== 'https://spx.shopee.com.br') return;
   const existing = document.getElementById('spx-br-to-panel');
@@ -56,14 +56,15 @@
       #lt-results .lt-time{color:#ffd7b2;font-weight:650}
       #lt-feedback{padding:4px 14px 8px;color:#e8c9b4;font-size:12px}
       #lt-results{overflow:auto;min-height:50px;max-height:52vh}
-      #lt-results details{margin:8px 14px;overflow-wrap:anywhere}
-      #lt-results details span{margin:3px 0 0;color:#d1d5db;font-size:12px}
-      #lt-results pre{white-space:pre-wrap;max-height:210px;overflow:auto;font-size:12px}
-      #lt-results .lt-copy-one{margin:6px 16px 10px}
+      #lt-results .lt-summary-row{display:flex;flex-direction:column;gap:4px;margin:8px 14px;padding:10px;background:#1b1b1b;border:1px solid #454545;border-radius:8px;overflow-wrap:anywhere}
+      #lt-results .lt-summary-row strong{color:#fff}
+      #lt-results .lt-summary-row span{margin:0;color:#d1d5db;font-size:12px}
+      #lt-results .lt-summary-row .lt-time{color:#ffbf91}
+      #lt-results .lt-summary-row .lt-pending{color:#ffb199}
       #lt-progress{padding:7px 14px;color:#ffbf91;font-size:12px;display:block}
     </style>
     <section aria-label="BRs por TO">
-      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.6</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
+      <header title="Arraste para mover"><strong>BR/TOs</strong><small>v0.1.7</small><button title="Ocultar" aria-label="Ocultar">×</button></header>
       <nav id="mode-tabs" aria-label="Consultas disponíveis"><button id="tab-to" aria-pressed="true">TOs → BRs</button><button id="tab-lt" aria-pressed="false">LTs da roteirização</button></nav>
       <label for="input">Números das TOs</label>
       <textarea id="input" rows="3" placeholder="Cole uma ou mais TOs"></textarea>
@@ -71,7 +72,7 @@
       <output role="status"></output>
       <footer></footer><main></main>
       <div id="lt-mode" aria-label="LTs da roteirização">
-        <div class="hint">Consulta a roteirização da estação selecionada no SPX. Agrupa cada LT uma vez e conta BRs distintos. Uma pesquisa completa pode exigir muitas páginas.</div>
+        <div class="hint">Consulta LTs diretamente no SPX. Somente LT, quantidade, primeira data LH e status, sem listar ou guardar BRs.</div>
         <nav><button id="lt-search">Pesquisar LTs</button><button id="lt-stop" disabled>Parar</button><button id="lt-copy" disabled>Copiar LTs</button></nav>
         <input id="lt-filter" type="search" placeholder="Filtrar código de LT nos resultados" aria-label="Filtrar LT" />
         <label for="lt-status">Filtrar status dos BRs</label>
@@ -195,45 +196,30 @@
   }
 
 
-  // === Roteirização LT — independente da consulta existente TO -> BR ===
-  // O SPX confirmou POST /spx_delivery/admin/delivery/route/collection_pool/list/v2
-  // com pageno e count=50. Não modificar pedidos nem cabeçalhos de sessão.
-  const LT_ENDPOINT='/spx_delivery/admin/delivery/route/collection_pool/list/v2';
-  const LT_PAGE_SIZE=50;
-  const LT_MAX_PAGES=2500; // limite preventivo: nunca afirmar completude além dele
-  const LT_DEFAULT_FILTERS={
-    min_length:-1,max_length:-1,min_width:-1,max_width:-1,
+  // LTs: descoberta oficial e consulta por LH ID; sem persistir BRs.
+  const LT_DISTINCT='/api/spx/lmroute/adminapi/collection_pool/get_distinct_lh_id';
+  const LT_LIST='/spx_delivery/admin/delivery/route/collection_pool/list/v2';
+  const LT_COUNT=50,LT_MAX_PAGES=2500;
+  const LT_FILTERS={min_length:-1,max_length:-1,min_width:-1,max_width:-1,
     min_height:-1,max_height:-1,min_weight:-1,max_weight:-1,
-    min_any_dimension:-1,max_any_dimension:-1
-  };
-  const ltUI={
-    tabTO:find('#tab-to'),tabLT:find('#tab-lt'),mode:find('#lt-mode'),
+    min_any_dimension:-1,max_any_dimension:-1};
+  const ltUI={tabTO:find('#tab-to'),tabLT:find('#tab-lt'),mode:find('#lt-mode'),
     search:find('#lt-search'),stop:find('#lt-stop'),copy:find('#lt-copy'),
     filter:find('#lt-filter'),status:find('#lt-status'),feedback:find('#lt-feedback'),
-    progress:find('#lt-progress'),results:find('#lt-results')
-  };
-  const toContent=[...find('section').children].filter(child =>
-    child!==find('header') && child!==find('#mode-tabs') && child!==ltUI.mode);
-  function setMode(mode) {
-    const lt=mode==='lt';
-    toContent.forEach(element => { element.style.display=lt?'none':''; });
-    ltUI.mode.classList.toggle('active',lt);
-    ltUI.tabTO.setAttribute('aria-pressed',String(!lt));
-    ltUI.tabLT.setAttribute('aria-pressed',String(lt));
+    progress:find('#lt-progress'),results:find('#lt-results')};
+  const toContent=[...find('section').children].filter(el=>el!==find('header')&&
+    el!==find('#mode-tabs')&&el!==ltUI.mode);
+  function setMode(mode){
+    const isLT=mode==='lt';
+    toContent.forEach(el=>el.style.display=isLT?'none':'');
+    ltUI.mode.classList.toggle('active',isLT);
+    ltUI.tabTO.setAttribute('aria-pressed',String(!isLT));
+    ltUI.tabLT.setAttribute('aria-pressed',String(isLT));
   }
   ltUI.tabTO.onclick=()=>setMode('to');
   ltUI.tabLT.onclick=()=>setMode('lt');
-
-  function createLTData() {
-    return {groups:new Map(),pagesDone:0,pagesExpected:0,total:null,
-      processed:0,duplicates:0,conflicts:0,withoutLT:0,invalidBR:0,
-      complete:false,error:'',running:false,controller:null};
-  }
-  let ltData=createLTData();
-  const codeLT=value=>String(value??'').trim().toUpperCase();
-  const codeBR=value=>String(value??'').trim().toUpperCase();
-  const ltStatusName=code=>String(code)==='15'
-    ? 'SOC_LHTransporting (15)' : 'Código '+String(code);
+  const normalizeLT=v=>String(v??'').trim().toUpperCase();
+  const statusLabel=s=>({'15':'SOC_LHTransporting','36':'SOC_LHTransported'})[s]||'Código '+s;
   // Menor tempo válido na coluna Tempo de transporte LH entre os BRs da LT.
   // Suporta Unix em segundos/milissegundos e os formatos textuais do SPX.
   function parseLHTransportTime(value) {
@@ -269,243 +255,239 @@
     return p('day')+'/'+p('month')+'/'+p('year')+' '+p('hour')+':'+p('minute');
   }
 
-  function addLTOrders(target,records) {
-    for(const record of records) {
-      const code=codeLT(record?.lh_id);
-      const br=codeBR(record?.shipment_id);
-      if(!/^LT[A-Z0-9]+$/.test(code)) {target.withoutLT++;continue;}
-      if(!/^BR[A-Z0-9]+$/.test(br)) {target.invalidBR++;continue;}
-      let group=target.groups.get(code);
-      if(!group){group={code,orders:new Map(),tos:new Set(),firstLHTransportMs:0};target.groups.set(code,group);}
-      const timestamp=parseLHTransportTime(record?.lh_transported_time);
-      if(timestamp&&(!group.firstLHTransportMs||timestamp<group.firstLHTransportMs))
-        group.firstLHTransportMs=timestamp;
-      const status=record?.tracking_status==null?'Desconhecido':String(record.tracking_status);
-      const to=String(record?.TO_id??'').trim().toUpperCase();
-      if(to.startsWith('TO'))group.tos.add(to);
-      const current=group.orders.get(br);
-      if(current){
-        target.duplicates++;
-        if(!current.statuses.has(status)){target.conflicts++;current.statuses.add(status);}
-      } else {
-        group.orders.set(br,{statuses:new Set([status]),to});
+  function hashBR(text){
+    let a=2166136261,b=0x9e3779b9;
+    for(let i=0;i<text.length;i++){
+      const c=text.charCodeAt(i);
+      a=Math.imul(a^c,16777619);b=Math.imul(b^c,2246822519);
+    }
+    return (a>>>0).toString(16).padStart(8,'0')+(b>>>0).toString(16).padStart(8,'0');
+  }
+  const makeGroup=code=>({code,total:null,checked:false,date:0,
+    counts:new Map(),hashes:new Map(),scanned:0,pages:0,done:0,issue:'',drift:false});
+  const newLTState=()=>({groups:new Map(),codes:[],running:false,complete:false,
+    countDone:0,pagesDone:0,listLimited:false,listChanged:false,error:'',controller:null});
+  let ltData=newLTState();
+  function clearHashes(g){if(g.hashes){g.hashes.clear();g.hashes=null;}}
+  function ingestPage(g,page,data){
+    if(g.total===null){
+      g.total=data.total;g.pages=Math.max(1,Math.ceil(g.total/LT_COUNT));
+      if(g.pages>LT_MAX_PAGES)throw Error('LT excedeu limite de páginas');
+    }
+    if(data.total!==g.total)g.drift=true;
+    const expected=Math.min(LT_COUNT,Math.max(0,g.total-(page-1)*LT_COUNT));
+    if(data.list.length!==expected)g.issue='Página '+page+' incompleta';
+    if(!g.issue)for(const item of data.list){
+      if(normalizeLT(item?.lh_id)!==g.code){g.issue='LT divergente na resposta';continue;}
+      const br=String(item?.shipment_id??'').trim().toUpperCase();
+      if(!/^BR[A-Z0-9]+$/.test(br)){g.issue='BR inválido na resposta';continue;}
+      const timestamp=parseLHTransportTime(item?.lh_transported_time);
+      if(timestamp&&(!g.date||timestamp<g.date))g.date=timestamp;
+      const key=hashBR(br),status=item?.tracking_status==null?'?':String(item.tracking_status);
+      const previous=g.hashes.get(key);
+      if(previous!==undefined){
+        g.issue=previous!==status?'Status mudou entre páginas':'BR repetido entre páginas';
+        continue;
       }
+      g.hashes.set(key,status);g.scanned++;
+      g.counts.set(status,(g.counts.get(status)||0)+1);
     }
+    g.done++;ltData.pagesDone++;
   }
-  function summarizeLT(group) {
-    const statusCounts=new Map();
-    for(const row of group.orders.values()){
-      const code=row.statuses.size===1?[...row.statuses][0]:'Conflito';
-      statusCounts.set(code,(statusCounts.get(code)||0)+1);
-    }
-    return [...statusCounts.entries()]
-      .sort((a,b)=>b[1]-a[1]||String(a[0]).localeCompare(String(b[0])))
-      .map(([code,n])=>(code==='Conflito'?'Status divergente':ltStatusName(code))+': '+n)
-      .join(' | ');
+  function finishGroup(g){
+    g.checked=!g.issue&&!g.drift&&g.done===g.pages&&g.scanned===g.total;
+    if(!g.checked&&!g.issue)g.issue=g.drift?'Total alterado na consulta':'Verificação incompleta';
+    clearHashes(g);
   }
-  function orderedLTGroups(){
-    return [...ltData.groups.values()].sort((a,b)=>
-      b.orders.size-a.orders.size || a.code.localeCompare(b.code));
+  function viewGroups(){
+    const text=normalizeLT(ltUI.filter.value),status=ltUI.status.value;
+    return [...ltData.groups.values()].filter(g=>!text||g.code.includes(text))
+      .map(g=>({g,q:status?(g.checked?(g.counts.get(status)||0):0):g.total}))
+      .filter(x=>x.q!==null&&(!status||x.q>0))
+      .sort((a,b)=>b.q-a.q||a.g.code.localeCompare(b.g.code));
   }
-  // Selecionar status altera quantidade de BRs exibida/copiada; a data da LT é global.
-  function ltGroupView(group,statusFilter='') {
-    const orders=[...group.orders.entries()].filter(([,row])=>
-      !statusFilter||row.statuses.has(statusFilter));
-    const statusSummary=statusFilter
-      ?ltStatusName(statusFilter)+': '+orders.length
-      :summarizeLT(group);
-    return {group,orders,count:orders.length,statusSummary};
+  function statusSummary(g,code=''){
+    if(!g.checked)return 'Não conferido';
+    const entries=code?[[code,g.counts.get(code)||0]]:
+      [...g.counts.entries()].sort((a,b)=>b[1]-a[1]||a[0].localeCompare(b[0]));
+    return entries.filter(x=>x[1]>0).map(([s,n])=>statusLabel(s)+': '+n).join(' | ')||'—';
   }
-  function selectedLTViews() {
-    const query=codeLT(ltUI.filter.value);
-    const status=ltUI.status.value;
-    return orderedLTGroups().filter(group=>!query||group.code.includes(query))
-      .map(group=>ltGroupView(group,status)).filter(view=>view.count>0);
-  }
-  function updateLTStatusFilter() {
-    const previous=ltUI.status.value;
-    const codes=new Set();
-    for(const group of ltData.groups.values())
-      for(const order of group.orders.values())
-        for(const status of order.statuses)codes.add(status);
-    const fragment=document.createDocumentFragment();
+  function refreshStatus(){
+    const chosen=ltUI.status.value,found=new Set();
+    for(const g of ltData.groups.values())if(g.checked)
+      for(const status of g.counts.keys())found.add(status);
+    const list=document.createDocumentFragment();
     const all=document.createElement('option');
-    all.value='';all.textContent='Todos os status';fragment.append(all);
-    for(const status of [...codes].sort((a,b)=>Number(a)-Number(b)||a.localeCompare(b))){
-      const option=document.createElement('option');
-      option.value=status;option.textContent=ltStatusName(status);
-      fragment.append(option);
+    all.value='';all.textContent='Todos os status';list.append(all);
+    for(const code of [...found].sort((a,b)=>Number(a)-Number(b)||a.localeCompare(b))){
+      const o=document.createElement('option');o.value=code;o.textContent=statusLabel(code);list.append(o);
     }
-    ltUI.status.replaceChildren(fragment);
-    ltUI.status.value=codes.has(previous)?previous:'';
+    ltUI.status.replaceChildren(list);ltUI.status.value=found.has(chosen)?chosen:'';
   }
-  function updateLTProgress(){
-    const pages=ltData.pagesExpected||'?';
-    const total=ltData.total??'?';
-    ltUI.progress.textContent=ltData.pagesDone+'/'+pages+' páginas · '+
-      ltData.processed+'/'+total+' registros · '+ltData.groups.size+
-      ' LTs · '+ltData.duplicates+' BR(s) repetidos · '+ltData.withoutLT+' sem LT';
-  }
-  function renderLTResults(){
-    const fragment=document.createDocumentFragment();
-    const views=selectedLTViews();
-    for(const view of views){
-      const {group,orders,count,statusSummary}=view;
-      const details=document.createElement('details');
-      const summary=document.createElement('summary');
-      const title=document.createElement('b');
-      title.textContent=group.code;
-      const quantity=document.createElement('span');
-      quantity.textContent='Quantidade: '+count+' BRs'+
-        (ltUI.status.value?' (de '+group.orders.size+' no total)':'')+
-        ' · '+group.tos.size+' TOs';
-      const date=document.createElement('span');
-      date.className='lt-time';
-      date.textContent='Data: '+formatLTTransportTime(group.firstLHTransportMs);
-      const status=document.createElement('span');
-      status.textContent='Status: '+statusSummary;
-      summary.append(title,quantity,date,status);
-      details.append(summary);
-      details.addEventListener('toggle',()=>{
-        if(!details.open||details.querySelector('pre'))return;
-        const copy=document.createElement('button');
-        copy.className='lt-copy-one';
-        copy.textContent='Copiar BRs desta LT';
-        copy.onclick=async()=>{
-          try {
-            await navigator.clipboard.writeText(orders.map(([br])=>br).join('\n'));
-            ltUI.feedback.textContent=group.code+': '+count+' BRs copiados.';
-          }catch{ltUI.feedback.textContent='Cópia bloqueada pelo navegador.';}
-        };
-        const pre=document.createElement('pre');
-        const sample=orders.slice(0,150);
-        pre.textContent=sample.map(([br,row])=>br+' · '+
-          [...row.statuses].map(ltStatusName).join(' / ')).join('\n')+
-          (count>150?'\n... primeiros 150 de '+count+
-            '; use o botão para copiar todos.':'');
-        details.append(copy,pre);
-      });
-      fragment.append(details);
+  function renderLT(){
+    const rows=viewGroups(),frag=document.createDocumentFragment();
+    for(const {g,q} of rows){
+      const row=document.createElement('div');row.className='lt-summary-row';
+      const strong=document.createElement('strong');strong.textContent=g.code;
+      const qty=document.createElement('span');
+      qty.textContent='Quantidade: '+q+' BRs'+(ltUI.status.value?' (de '+g.total+' no total)':'');
+      const date=document.createElement('span');date.className='lt-time';
+      date.textContent='Data: '+(g.checked?formatLTTransportTime(g.date):'— (a conferir)');
+      const status=document.createElement('span');status.textContent='Status: '+statusSummary(g,ltUI.status.value);
+      row.append(strong,qty,date,status);
+      if(!g.checked){
+        const warning=document.createElement('span');warning.className='lt-pending';
+        warning.textContent=g.issue?'Parcial: '+g.issue:'Verificando data e status...';
+        row.append(warning);
+      }
+      frag.append(row);
     }
-    ltUI.results.replaceChildren(fragment);
-    if(!views.length)ltUI.results.textContent='Nenhuma LT encontrada nesse filtro.';
-    ltUI.copy.disabled=!views.length;
+    ltUI.results.replaceChildren(frag);
+    if(!rows.length)ltUI.results.textContent='Nenhuma LT encontrada no filtro.';
+    ltUI.copy.disabled=!rows.length;
     ltUI.copy.textContent=ltData.complete?'Copiar LTs':'Copiar parcial';
   }
-  ltUI.filter.oninput=renderLTResults;
-  ltUI.status.onchange=renderLTResults;
+  function progressLT(){
+    const done=[...ltData.groups.values()].filter(g=>g.checked).length;
+    ltUI.progress.textContent=ltData.countDone+'/'+ltData.codes.length+
+      ' quantidades · '+done+'/'+ltData.codes.length+' datas/status conferidos · '+
+      ltData.pagesDone+' páginas por LT';
+  }
+  ltUI.filter.oninput=renderLT;
+  ltUI.status.onchange=renderLT;
   ltUI.copy.onclick=async()=>{
-    const rows=selectedLTViews().map(({group,count,statusSummary})=>[
-      group.code,count,formatLTTransportTime(group.firstLHTransportMs),statusSummary].join('\t'));
-    if(!rows.length)return;
+    const text=viewGroups().map(({g,q})=>[
+      g.code,q,g.checked?formatLTTransportTime(g.date):'—',
+      statusSummary(g,ltUI.status.value)
+    ].join('\t')).join('\n');
+    if(!text)return;
     try{
-      await navigator.clipboard.writeText(rows.join('\n'));
-      ltUI.feedback.textContent=rows.length+
-        ' LTs copiadas (LT, quantidade, data LH, status com contagens).'+
-        (ltData.complete?'':' ATENÇÃO: resultado parcial.');
+      await navigator.clipboard.writeText(text);
+      ltUI.feedback.textContent='LT, Quantidade, Data e Status copiados.'+
+        (ltData.complete?'':' Existem resultados não conferidos.');
     }catch{ltUI.feedback.textContent='Cópia bloqueada pelo navegador.';}
   };
   ltUI.stop.onclick=()=>{
-    if(!ltData.running||!ltData.controller)return;
-    ltData.error='Interrompido pelo operador';
-    ltData.controller.abort();
-    ltUI.feedback.textContent='Parando a pesquisa. Os dados encontrados serão parciais.';
+    if(ltData.running){
+      ltData.error='Interrompido pelo operador';ltData.controller.abort();
+      ltUI.feedback.textContent='Parando consultas; os dados parciais continuam identificados.';
+    }
   };
-  async function fetchLTPage(page,signal) {
-    const payload={pageno:page,count:LT_PAGE_SIZE,...LT_DEFAULT_FILTERS};
-    const timeout=setTimeout(()=>{
-      if(!signal.aborted)ltData.controller?.abort();
-    },30000);
-    try {
-      const response=await fetch(LT_ENDPOINT,{
-        method:'POST',
-        credentials:'same-origin',
-        cache:'no-store',
-        headers:{'Content-Type':'application/json;charset=UTF-8','App':'FMS Portal'},
-        body:JSON.stringify(payload),
-        signal
-      });
-      if(!response.ok)throw Error('HTTP '+response.status+' na página '+page);
-      const body=await response.json();
-      if(Number(body?.retcode)!==0)throw Error(
-        String(body?.message||'Consulta recusada pelo SPX').slice(0,150));
-      const data=body?.data;
-      if(!data||!Array.isArray(data.list)||
-         !Number.isSafeInteger(data.total)||data.total<0)
-        throw Error('Formato de resposta inesperado na página '+page);
-      return data;
-    }finally{clearTimeout(timeout);}
+  async function postJSON(endpoint,payload,signal){
+    if(signal.aborted)throw Error('Pesquisa interrompida');
+    const local=new AbortController(),stop=()=>local.abort();
+    signal.addEventListener('abort',stop,{once:true});
+    const timeout=setTimeout(()=>local.abort(),30000);
+    try{
+      const response=await fetch(endpoint,{method:'POST',credentials:'same-origin',
+        cache:'no-store',headers:{'Content-Type':'application/json;charset=UTF-8',
+        'App':'FMS Portal'},body:JSON.stringify(payload),signal:local.signal});
+      if(!response.ok)throw Error('HTTP '+response.status);
+      const json=await response.json();
+      if(Number(json?.retcode)!==0)throw Error('SPX recusou a consulta');
+      return json?.data;
+    }finally{clearTimeout(timeout);signal.removeEventListener('abort',stop);}
+  }
+  async function discoverLTs(signal){
+    const data=await postJSON(LT_DISTINCT,{count:LT_COUNT},signal);
+    if(!Array.isArray(data?.list)||data.list.length>LT_COUNT)
+      throw Error('Lista de LTs inesperada');
+    const codes=[...new Set(data.list.map(normalizeLT).filter(v=>/^LT[A-Z0-9]+$/.test(v)))];
+    if(!codes.length)throw Error('O filtro LH ID não retornou LTs');
+    return {codes,limited:data.list.length===LT_COUNT};
+  }
+  async function queryLT(g,page,signal){
+    const data=await postJSON(LT_LIST,{pageno:page,count:LT_COUNT,lh_id_list:g.code,
+      delivery_success_label_list:[],...LT_FILTERS},signal);
+    if(!data||!Array.isArray(data.list)||!Number.isSafeInteger(data.total)||
+      data.total<0||data.list.length>LT_COUNT)throw Error('Resposta inesperada da LT');
+    return data;
+  }
+  async function queueLT(items,fn,signal){
+    let cursor=0;
+    async function work(){
+      while(!signal.aborted&&cursor<items.length){
+        const item=items[cursor++];
+        try{await fn(item);}catch(error){
+          item.issue=String(error?.message||error).slice(0,150);
+          if(/HTTP 403|HTTP 429/.test(item.issue)){
+            ltData.error='O SPX interrompeu consultas ('+item.issue+')';ltData.controller.abort();
+          }
+        }
+        if(!signal.aborted)await new Promise(resolve=>setTimeout(resolve,250));
+      }
+    }
+    await Promise.all([work(),work()]);
   }
   async function scanLTs(){
     if(ltData.running)return;
-    const state=createLTData();
-    ltData=state;
-    state.running=true;
+    const state=newLTState();ltData=state;state.running=true;
     state.controller=new AbortController();
-    ltUI.search.disabled=true;
-    ltUI.stop.disabled=false;
-    ltUI.copy.disabled=true;
-    ltUI.results.replaceChildren();
-    ltUI.feedback.textContent='Iniciando consulta da roteirização (somente leitura)...';
     const signal=state.controller.signal;
-    const addPage=(page,data)=>{
-      if(state.total===null){
-        state.total=data.total;
-        state.pagesExpected=Math.ceil(data.total/LT_PAGE_SIZE);
-        if(state.pagesExpected>LT_MAX_PAGES)
-          throw Error('Total acima do limite seguro de '+LT_MAX_PAGES+' páginas.');
-      }
-      if(data.total!==state.total)
-        throw Error('Total do SPX mudou durante a consulta. Resultado parcial.');
-      const expected=Math.min(LT_PAGE_SIZE,Math.max(0,state.total-(page-1)*LT_PAGE_SIZE));
-      if(data.list.length!==expected)
-        throw Error('Página '+page+' incompleta: '+data.list.length+' de '+expected+' BRs.');
-      addLTOrders(state,data.list);
-      state.processed+=data.list.length;
-      state.pagesDone++;
-      updateLTProgress();
-    };
-    try {
-      const first=await fetchLTPage(1,signal);
-      addPage(1,first);
-      let next=2;
-      async function worker(){
-        while(!signal.aborted){
-          const page=next++;
-          if(page>state.pagesExpected)break;
-          try {
-            const data=await fetchLTPage(page,signal);
-            if(signal.aborted)break;
-            addPage(page,data);
-          }catch(error){
-            if(!state.error)state.error='Página '+page+': '+String(error?.message||error);
-            state.controller.abort();
-            break;
+    ltUI.search.disabled=true;ltUI.stop.disabled=false;ltUI.copy.disabled=true;
+    ltUI.results.replaceChildren();
+    ltUI.feedback.textContent='Descobrindo LTs no SPX...';
+    try{
+      const discovered=await discoverLTs(signal);
+      state.codes=discovered.codes;state.listLimited=discovered.limited;
+      for(const c of state.codes)state.groups.set(c,makeGroup(c));
+      progressLT();
+      ltUI.feedback.textContent=state.codes.length+' LTs encontradas. Consultando quantidades atuais...';
+      await queueLT([...state.groups.values()],async g=>{
+        try{
+          const first=await queryLT(g,1,signal);ingestPage(g,1,first);
+        }catch(error){
+          g.issue=String(error?.message||error).slice(0,150);
+          if(/HTTP 403|HTTP 429/.test(g.issue)){
+            state.error='SPX recusou novas consultas ('+g.issue+')';state.controller.abort();
           }
-          if(!signal.aborted)await new Promise(done=>setTimeout(done,250));
+        }finally{
+          state.countDone++;
+          if(g.issue||g.pages<=1)finishGroup(g);
+          refreshStatus();renderLT();progressLT();
         }
+      },signal);
+      if(!signal.aborted){
+        ltUI.feedback.textContent='Quantidades obtidas. Conferindo datas e status nas páginas de cada LT...';
+        await queueLT([...state.groups.values()].filter(g=>g.hashes!==null),async g=>{
+          try{
+            for(let page=2;page<=g.pages&&!signal.aborted;page++){
+              ingestPage(g,page,await queryLT(g,page,signal));
+              if(g.issue||g.drift)break;
+              await new Promise(resolve=>setTimeout(resolve,250));
+            }
+          }catch(error){
+            g.issue=String(error?.message||error).slice(0,150);
+            if(/HTTP 403|HTTP 429/.test(g.issue)){
+              state.error='SPX recusou novas consultas ('+g.issue+')';state.controller.abort();
+            }
+          }finally{
+            finishGroup(g);refreshStatus();renderLT();progressLT();
+          }
+        },signal);
       }
-      await Promise.all([worker(),worker()]);
-      state.complete=!signal.aborted&&state.pagesDone===state.pagesExpected&&
-        state.processed===state.total&&state.duplicates===0&&state.conflicts===0;
-      if(!state.complete&&!state.error)
-        state.error=state.duplicates>0
-          ? 'BRs repetidos entre páginas; conferir integridade.'
-          : 'Pesquisa não concluída.';
+      if(!signal.aborted){
+        try{
+          const finalList=await discoverLTs(signal);
+          state.listChanged=finalList.codes.slice().sort().join('|')!==
+            state.codes.slice().sort().join('|');
+        }catch{state.listChanged=true;}
+      }
+      state.complete=!signal.aborted&&!state.listLimited&&!state.listChanged&&
+        [...state.groups.values()].every(g=>g.checked);
     }catch(error){
-      if(!state.error)state.error=String(error?.message||error);
-      state.complete=false;
+      if(!state.error)state.error=String(error?.message||error).slice(0,180);
     }finally{
-      state.running=false;
-      ltUI.search.disabled=false;
-      ltUI.stop.disabled=true;
-      updateLTStatusFilter();
-      renderLTResults();
-      updateLTProgress();
+      for(const g of state.groups.values())clearHashes(g);
+      state.running=false;ltUI.search.disabled=false;ltUI.stop.disabled=true;
+      refreshStatus();renderLT();progressLT();
+      const ok=[...state.groups.values()].filter(g=>g.checked).length;
       ltUI.feedback.textContent=state.complete
-        ?'Pesquisa concluída: '+state.groups.size+' LTs. BRs únicos por LT conferidos.'
-        :'Resultado PARCIAL / INCOMPLETO: '+(state.error||'Pesquisa interrompida')+
-          '. Não use as quantidades como totais definitivos.';
+        ?'Concluído: '+state.codes.length+' LTs com quantidades, datas e status conferidos.'
+        :'CONSULTA PARCIAL: '+ok+'/'+state.codes.length+' LTs conferidas. '+
+          (state.error|| (state.listLimited?'O filtro de LTs chegou ao limite de 50 opções.':
+           state.listChanged?'A lista de LTs mudou durante a consulta.':
+           'Os dados incompletos estão sinalizados.'));
     }
   }
   ltUI.search.onclick=scanLTs;
