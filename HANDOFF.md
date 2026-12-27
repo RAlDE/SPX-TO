@@ -101,3 +101,8 @@ Implementado na aba LT: textarea de múltiplas LTs deduplicadas (vazio = descobe
 ## 27/12/2026 — pacote ZIP v0.1.8 corrigido
 
 A tentativa inicial de criar ZIP binário com o conector GitHub falhou na integridade; o arquivo corrompido `releases/SPX-TO-v0.1.8.zip` foi deletado. Em vez de distribuí-lo, foi criada branch congelada `v0.1.8`, cujo ZIP de origem o GitHub gera automaticamente: https://github.com/RAlDE/SPX-TO/archive/refs/heads/v0.1.8.zip. Nome do download inclui versão; instalar selecionando a pasta com manifest.json. Confirmado em simulação: 16 checks do fluxo múltiplas LTs → quantidade → dia sem hora → status nomeados por coluna → copiar; função TO original preservada. Real SPX ainda pendente.
+
+
+## 27/12/2026 — suspeita de data incorreta na LT0QCN02Q9CA1
+
+Na v0.1.8, LT0QCN02Q9CA1 com 4866 BRs aparece com data 20/12/2026, mas linhas mostradas do SPX têm `Tempo de transporte LH = -`. Inspeção `ingestPage` mostra que a data é o **mínimo `lh_transported_time` não nulo de todas as páginas da LT**, não data de recebimento. Screenshot mostra só uma amostra; não prova que todos 4866 estão sem timestamp. Nenhum contador de registros com data existente na v0.1.8; é necessário evidenciar qual status/linha gerou essa data, validar com resposta real e rotular corretamente. Não mudar código ainda. Consulte PROJECT_CONTEXT.md.
